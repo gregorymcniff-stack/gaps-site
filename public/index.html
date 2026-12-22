@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAPS · US Airport Disruption Outlook</title>
-<meta name="description" content="Live US airport disruption outlook: the tested chance of a bad stretch of FAA ground stops and delay programs in the next 3 hours, with live FAA, weather and aircraft data.">
+<title>GAPS · Live Global Flight System Dashboard</title>
+<meta name="description" content="How the global flight system is performing right now: US disruption score, FAA programs, airport weather, hazard warnings and aircraft tracked, from live public data with the time and source of every number.">
 <meta name="theme-color" content="#0b2a4a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="canonical" href="https://dashboardrunway.live/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="GAPS · US Airport Disruption Outlook">
-<meta property="og:description" content="The tested chance of a bad stretch at US airports in the next 3 hours, from live FAA, weather and aircraft data.">
+<meta property="og:title" content="GAPS · Live Global Flight System Dashboard">
+<meta property="og:description" content="US disruption score, FAA programs, airport weather, hazards and aircraft, from live public data.">
 <meta property="og:url" content="https://dashboardrunway.live/">
 <meta property="og:image" content="https://dashboardrunway.live/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=16">
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to content</a>
@@ -27,11 +27,10 @@
   <div class="top-in">
     <div class="brand">
       <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M12 35 L52 18 L40 35 L52 46 L31 40 L23 54 L24 38 Z" fill="#fff"/><path d="M18 38 L32 33" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/></svg></div>
-      <div><h1>GAPS</h1><p>US Airport Disruption Outlook · Global Airline Pressure System</p></div>
+      <div><h1>GAPS</h1><p>Global Airline Pressure System · live flight system dashboard</p></div>
     </div>
     <div class="top-stats">
       <span class="livepill down" id="livePill"><span class="dot"></span><span id="liveText">CONNECTING</span></span>
-      <div class="top-stat"><div class="k" id="acLabel">Aircraft tracked</div><div class="v" id="acCount">--</div></div>
       <div class="top-stat"><div class="k">UTC</div><div class="v" id="clock">--:--</div><div class="local" id="localClock"></div></div>
       <a class="fb-link" href="feedback.html">Feedback</a>
     </div>
@@ -42,68 +41,88 @@
 
 <main class="wrap" id="main">
 
-  <section class="card outlook snapshot" id="outlookCard" aria-labelledby="outlookTitle">
-    <div class="ask-top"><h2 class="ask-q" id="outlookTitle">Flying through a major US airport in the next 3 hours?</h2><span class="sub" id="snapTime"></span></div>
-    <p class="ask-sub">GAPS rates the chance of FAA ground stops and delays from 1 to 10, where <b>5 is a normal hour</b>.</p>
-    <div class="score-head">
-      <div class="big" aria-live="polite"><span id="sfi">--</span><small>/10</small></div>
-      <div><span class="pill none" id="level">Loading</span><p class="lede" id="lede">Loading live data…</p><div class="trendtxt" id="trend"></div></div>
-    </div>
-    <div class="s10 s10-big" id="scaleMain" aria-hidden="true"></div>
-    <form class="ask-form" id="apSearch" role="search" autocomplete="off">
-      <label for="apQ">Check your airport</label>
-      <div class="ask-row"><input id="apQ" list="apNames" placeholder="e.g. JFK or Chicago" aria-describedby="apMsg"><button type="submit">Check</button></div>
-      <datalist id="apNames"></datalist>
-      <div class="ask-try"><span>Try:</span><button type="button" data-ap="JFK">JFK</button><button type="button" data-ap="ORD">ORD</button><button type="button" data-ap="ATL">ATL</button><button type="button" data-ap="LAX">LAX</button><button type="button" data-ap="DEN">DEN</button></div>
-      <div class="ask-msg" id="apMsg" aria-live="polite"></div>
-    </form>
-    <h3 class="sgrp">How the score is worked out: 3 readings, each scored 1 to 10</h3>
-    <div class="in3" id="inputs10"><span class="sub">Loading live data…</span></div>
-    <div class="i3tot" id="calc"></div>
-    <div class="spark-label">Score over the last 24 hours</div>
-    <div class="spark"></div>
-    <p class="disclaimer"><b>For general information only.</b> Not for flight planning or operational use. For your flight, check with your airline; for official status, see <a href="https://www.fly.faa.gov/">fly.faa.gov</a>.</p>
-    <div class="foot"><span id="meaningLine"><b>What the score means:</b> loading…</span><span><a href="method.html#score">How it was built and tested →</a> · <a href="track.html">Live track record →</a></span></div>
+  <section class="card" aria-labelledby="sumTitle">
+    <h2 class="ask-q" id="sumTitle">The global flight system right now</h2>
+    <p class="sumline" id="sumLine" aria-live="polite">Loading live data…</p>
+    <div class="kpis" id="kpis"></div>
   </section>
 
+  <section class="card" id="trendCard" aria-labelledby="trendTitle">
+    <div class="cardhead"><h2 id="trendTitle">Trend</h2>
+      <div class="seg" role="group" aria-label="Time range"><button type="button" data-hours="24" aria-pressed="true">24 hours</button><button type="button" data-hours="168" aria-pressed="false">7 days</button></div></div>
+    <div class="seg wrapseg" role="group" aria-label="Measure"><button type="button" data-trend="score" aria-pressed="true">US disruption score</button><button type="button" data-trend="programs" aria-pressed="false">FAA programs</button><button type="button" data-trend="lowvis" aria-pressed="false">Low visibility</button><button type="button" data-trend="hazards" aria-pressed="false">Hazards</button><button type="button" data-trend="aircraft" aria-pressed="false">Aircraft</button></div>
+    <div class="trendbox" id="trendBox"></div>
+    <p class="sub trendfoot"><span id="trendNote"></span> <span>Times in UTC. <a href="data.html">Download the readings</a></span></p>
+  </section>
 
-  <section class="card apo" aria-labelledby="apoTitle">
-    <div class="cardhead"><h2 id="apoTitle">Airport outlooks · next 3 hours</h2><a class="sub" href="method.html#airports">How they were tested →</a></div>
-    <p class="sub" style="margin:2px 0 10px">How likely the FAA is to start a <b>new</b> ground stop or delay program at each major US hub in the next 3 hours, from 1 to 10, where <b>5 is average for that airport</b>. Select an airport for details.</p>
-    <div class="apo-grid" id="apoList"><span class="sub">Loading…</span></div>
+  <section class="card" id="outlookCard" aria-labelledby="outlookTitle">
+    <h2>US outlook</h2>
+    <div class="two">
+      <div>
+        <h3 class="ask-q" id="outlookTitle">Flying through a major US airport in the next 3 hours?</h3>
+        <p class="ask-sub">GAPS rates the chance of FAA ground stops and delays from 1 to 10, where <b>5 is an average hour</b>.</p>
+        <div class="score-head">
+          <div class="big"><span id="sfi">--</span><small>/10</small></div>
+          <div><span class="pill none" id="level">Loading</span><div class="trendtxt" id="trend"></div></div>
+        </div>
+        <div class="s10 s10-big" id="scaleMain" aria-hidden="true"></div>
+        <p class="lede" id="lede">Loading live data…</p>
+        <form class="ask-form" id="apSearch" role="search" autocomplete="off">
+          <label for="apQ">Check your airport</label>
+          <div class="ask-row"><input id="apQ" list="apNames" placeholder="e.g. JFK or Chicago" aria-describedby="apMsg"><button type="submit">Check</button></div>
+          <datalist id="apNames"></datalist>
+          <div class="ask-try"><span>Try:</span><button type="button" data-ap="JFK">JFK</button><button type="button" data-ap="ORD">ORD</button><button type="button" data-ap="ATL">ATL</button><button type="button" data-ap="LAX">LAX</button><button type="button" data-ap="DEN">DEN</button></div>
+          <div class="ask-msg" id="apMsg" aria-live="polite"></div>
+        </form>
+      </div>
+      <div>
+        <h3 class="mini">How the score is worked out</h3>
+        <div class="in3" id="inputs10"><span class="sub">Loading live data…</span></div>
+        <div class="i3tot" id="calc"></div>
+        <p class="sub" style="margin:10px 0 0"><a href="method.html#score">How it was built and tested →</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="boardTitle">
+    <div class="cardhead"><h2 id="boardTitle">Airport board</h2>
+      <div class="seg" role="group" aria-label="Region"><button type="button" data-region="all" aria-pressed="true">All 26</button><button type="button" data-region="us" aria-pressed="false">US</button><button type="button" data-region="eu" aria-pressed="false">Europe</button><button type="button" data-region="apac" aria-pressed="false">Asia, Gulf, Pacific</button><button type="button" data-region="sa" aria-pressed="false">South America</button></div></div>
+    <p class="sub boardnote">Most affected first. Select an airport for details. Outside the US, GAPS has live weather but no delay data, so status there is based on weather only.</p>
+    <div class="tablewrap"><table class="tbl board"><thead><tr><th>Airport</th><th>Status now</th><th class="c-wx">Cloud and visibility</th><th class="c-fc">Worst in next 12 h</th><th class="num">Outlook 3 h</th></tr></thead><tbody id="board"><tr><td colspan="5" class="empty">Loading live data…</td></tr></tbody></table></div>
+    <div class="seg morerow"><button type="button" id="boardMore" hidden>Show all airports</button></div>
+    <p class="sub boardnote">Outlook: the chance of a new FAA program there in the next 3 hours, from 1 to 10, where 5 is average for that airport. <a href="method.html#airports">How it was tested →</a></p>
   </section>
 
   <section class="hero">
     <article class="card faa" aria-labelledby="faaTitle">
       <h2 id="faaTitle">FAA programs</h2>
-      <p class="def" style="margin-top:4px;border:0;padding:0"><b>Ground stop:</b> flights to an airport are held at their departure airports. <b>Ground delay program:</b> departures to an airport are deliberately delayed to space out arrivals.</p>
       <div class="sub" id="faaSummary">Loading…</div>
       <div class="faa-prop" id="faaProp" hidden></div>
       <h3>In effect now</h3>
       <ul id="faaNow"></ul>
       <h3>Started in the last ~3 hours</h3>
       <ul id="faaRecent"></ul>
+      <p class="def"><b>Ground stop:</b> flights to an airport are held at their departure airports. <b>Ground delay program:</b> departures to an airport are deliberately delayed to space out arrivals.</p>
       <div class="src" id="faaSrc">Source: FAA NAS Status and ATCSCC advisories</div>
     </article>
-
-    <article class="card predcard" aria-labelledby="predTitle">
-      <h2 id="predTitle">What predicts a rough 3 hours, and what doesn't</h2>
-      <p class="sub" style="margin:2px 0 10px">Tested on two years of FAA records, on held-back weeks in every season. Each bar: given one rough hour and one calm hour, how often the reading picks the rough one. <b>50% is a coin flip.</b></p>
-      <div id="predRows"><span class="sub">Loading test results…</span></div>
-      <p class="sub" style="margin-top:12px">"No extra warning" means useful on its own but adds nothing once the score's inputs are known. Real airport weather reports score higher on their own, but inside the model they add nothing beyond the hub forecast, which is kept because it looks 3 hours ahead. FAA proposed programs almost always go ahead, but only about 13 minutes later. Not shown: turbulence warnings, space weather and aircraft counts, which have no tested link to FAA ground stops. * Tested on the earlier 4-month data (autumn 2026). <a href="method.html">Full test results →</a></p>
+    <article class="card" aria-labelledby="accTitle">
+      <h2 id="accTitle">Is the score any good? Live results</h2>
+      <div id="accBox"><p class="empty">Loading the track record…</p></div>
     </article>
   </section>
 
   <section class="card mapcard" aria-labelledby="mapTitle">
     <div class="maphead">
-      <h2 id="mapTitle">Live network</h2>
+      <h2 id="mapTitle">World map</h2>
       <div class="legend">
         <span><i style="background:rgba(29,78,216,.5)"></i>Aircraft</span>
-        <span><i style="background:#ea580c"></i>Thunderstorm SIGMET</span>
-        <span><i style="background:#7c3aed"></i>Turbulence SIGMET</span>
-        <span><i style="background:#b91c1c"></i>Hub disruption</span>
-        <span><i style="background:#b45309"></i>Hub delays / IFR</span>
-        <span><i style="background:#15803d"></i>Hub normal</span>
+        <span><i style="background:#ea580c"></i>Storms</span>
+        <span><i style="background:#7c3aed"></i>Turbulence</span>
+        <span><i style="background:#0284c7"></i>Icing</span>
+        <span><i style="background:#475569"></i>Ash and other</span>
+        <span><i style="background:#b91c1c"></i>Airport disrupted</span>
+        <span><i style="background:#b45309"></i>Delays or weather risk</span>
+        <span><i style="background:#15803d"></i>Normal</span>
       </div>
     </div>
     <div class="mapviews" role="group" aria-label="Map view">
@@ -114,24 +133,36 @@
       <canvas id="map" role="img" aria-label="World map of live aircraft, hazard areas and airport status"></canvas>
       <div class="tip" id="tip" role="tooltip"></div>
     </div>
-    <div class="mapfoot" id="mapFoot">Hover over an airport for its latest weather report and FAA status.</div>
+    <div class="mapfoot" id="mapFoot">Loading live map data…</div>
   </section>
 
   <details class="card howread"><summary>How GAPS works, in three steps</summary>
   <div class="explain" aria-labelledby="explainTitle">
     <h2 id="explainTitle" class="sr-only">What GAPS tells you</h2>
-    <div class="step"><span class="n">1</span><div><h3>The question</h3><p><b>Will US air travel have a rough next 3 hours?</b> We count it as rough when the FAA has to start <b>3 or more new ground stops or delay programs</b>: its tools for holding or slowing flights when an airport can't cope. That happens in about 1 hour in 5.</p></div></div>
-    <div class="step"><span class="n">2</span><div><h3>The clues</h3><p><b>Is it already happening?</b> New FAA programs in the last few hours. <b>Is bad weather coming</b> to major US airports? <b>Is it a busy time of day?</b> Evenings are worst.</p></div></div>
+    <div class="step"><span class="n">1</span><div><h3>The question</h3><p><b>Will US air travel have a rough next 3 hours?</b> We count it as rough when the FAA has to start <b>3 or more new ground stops or delay programs</b>: its tools for holding or slowing flights when an airport can't cope. That happened in about 1 hour in 4 over the two test years.</p></div></div>
+    <div class="step"><span class="n">2</span><div><h3>The clues</h3><p><b>Is it already happening?</b> New FAA programs in the last few hours. <b>Is bad weather coming</b>, or storm energy building, at major US airports? <b>Is it a busy time</b> of day and year? Evenings are worst.</p></div></div>
     <div class="step"><span class="n">3</span><div><h3>The answer</h3><p>A <b>score from 1 to 10, where 5 is average</b>. Each clue gets its own 1–10 score, and the weighted average is the final score. Tested on two years of FAA records. <a href="method.html#score">How we know →</a></p></div></div>
   </div>
   </details>
 
+  <details class="card howread"><summary>What predicts a rough 3 hours, and what doesn't</summary>
+    <p class="sub" style="margin:10px 0">Tested on two years of FAA records, on held-back weeks in every season. Each bar: given one rough hour and one calm hour, how often the reading picks the rough one. <b>50% is a coin flip.</b></p>
+    <div id="predRows"><span class="sub">Loading test results…</span></div>
+    <p class="sub" style="margin-top:12px">"No extra warning" means useful on its own but adds nothing once the score's inputs are known. Aircraft counts, hazard warnings and space weather are shown for context and are not part of the score. * Tested on the earlier 4-month data (autumn 2026). <a href="method.html">Full test results →</a></p>
+  </details>
+
+  <section class="card" id="sources" aria-labelledby="srcTitle">
+    <h2 id="srcTitle">Where the data comes from</h2>
+    <p class="sub boardnote">Every feed is checked every 10 minutes. "Data time" is the time the provider puts on its own data. If a feed fails, GAPS shows its last age or a blank, never a stand-in number.</p>
+    <div class="tablewrap"><table class="tbl src-t"><thead><tr><th>Data</th><th>Provider</th><th>Data time</th><th>Received</th><th>State</th></tr></thead><tbody id="srcRows"></tbody></table></div>
+  </section>
+
   <section class="card about" aria-labelledby="aboutTitle">
     <div>
       <h2 id="aboutTitle">About GAPS</h2>
-      <p>GAPS watches the airline network and estimates how likely US airports are to hit a bad stretch of disruption in the next few hours. Every number on this page comes from a live public feed and shows its age. When a feed is down, its panel says so; nothing is filled in.</p>
-      <p>The GAPS score is built from the three things that predicted disruption in two years of FAA records (November 2024–November 2026, including two winters): programs that have just started, forecast weather and storm energy at major US hubs, and the time of day and season. An earlier version, built from world traffic, weather at 8 world airports and jet-stream winds, did no better than a coin flip in the same test and was replaced.</p>
-      <p><b>Who's behind it:</b> GAPS is an independent hobbyist project, free to use, with no ads and no tracking. It has no affiliation to any airline, government agency or aviation authority. It is not a safety system and does not predict individual flights. Questions or ideas? <a href="feedback.html">Send feedback</a>.</p>
+      <p>GAPS shows how the flight system is running, from live public data. <b>The US view is the fullest:</b> FAA programs, a tested 3-hour outlook and weather. <b>For the rest of the world</b> it covers weather, hazard warnings and aircraft, because no free public feed gives live delays there.</p>
+      <p><b>For general information only.</b> Not for flight planning or operational use. For your flight, check with your airline; for official status, see <a href="https://www.fly.faa.gov/">fly.faa.gov</a>.</p>
+      <p><b>Who's behind it:</b> GAPS is an independent project, free to use, with no ads and no tracking. It has no affiliation to any airline, government agency or aviation authority. It does not predict individual flights.</p>
     </div>
     <div>
       <h2>More</h2>
@@ -164,7 +195,6 @@
   </div>
 </footer>
 
-<script src="model-explain.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=16" defer></script>
 </body>
 </html>

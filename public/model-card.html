@@ -31,13 +31,13 @@ td.num{font-family:'JetBrains Mono',monospace}a{color:#1d4ed8}
 <h2 id="details">Model details</h2>
 <div class="table-wrap"><table>
 <tr><th>Models</th><td><b>GAPS score</b> (formerly the Sky Friction Index): chance of 3+ new US ground stops or ground delay programs (any airport) in the next 3 hours.<br><b>Per-airport outlooks</b>: chance of a new ground stop or ground delay program at each of 15 US hubs in the next 3 hours.</td></tr>
-<tr><th>Shown as</th><td>A 1–10 score where 5 is average: each input ranked against past hours, weighted 50/35/15 (time of day, recent programs, hub weather). Held-out score 0.82. The underlying probability model is described below.</td></tr>
+<tr><th>Shown as</th><td>A 1–10 score where 5 is average: each input ranked against past hours, weighted 50/35/15 (time of day and season, recent programs, hub weather with storm energy). Held-out score 0.85. The underlying probability model is described below.</td></tr>
 <tr><th>Type</th><td>Logistic regression on standardised inputs (one model for the index; one pooled model for the 15 airports), with the intercept re-centred on the most recent 30 days.</td></tr>
 <tr><th>Index inputs</th><td id="idxInputs">Loading…</td></tr>
 <tr><th>Airport inputs</th><td id="apInputs">Loading…</td></tr>
 <tr><th>Fitted</th><td id="fitted">Loading…</td></tr>
 <tr><th>Code</th><td><a href="https://github.com/gregorymcniff-stack/gaps-site/tree/main/scripts/backtest">scripts/backtest</a> (fitting and testing) · <a href="https://github.com/gregorymcniff-stack/gaps-site/blob/main/netlify/lib/scores.mjs">netlify/lib/scores.mjs</a> (live calculation)</td></tr>
-<tr><th>Parameters</th><td><a href="data/sfi-model.json">sfi-model.json</a> · <a href="data/airport-model.json">airport-model.json</a> (weights, averages, spreads, time-of-day tables)</td></tr>
+<tr><th>Parameters</th><td><a href="data/sfi-model.json">sfi-model.json</a> · <a href="data/airport-model.json">airport-model.json</a> (weights, averages, spreads, time-of-day and season tables)</td></tr>
 <tr><th>Owner</th><td>GAPS (dashboardrunway.live). Free public tool; no affiliation with the FAA or any airline.</td></tr>
 </table></div>
 
@@ -47,8 +47,8 @@ td.num{font-family:'JetBrains Mono',monospace}a{color:#1d4ed8}
 
 <h2 id="data">Training and evaluation data</h2>
 <div class="table-wrap"><table>
-<tr><th>Target events</th><td>New US ground stops and ground delay programs from the FAA ATCSCC Advisory Database (cancellations, proposals, revisions, extensions and non-US facilities excluded): <b id="events">2,788</b> programs. <a href="data/faa-advisories.csv">Download</a>.</td></tr>
-<tr><th>Weather</th><td>Open-Meteo historical forecasts (hourly weather code, gusts, visibility, low cloud) at 15 US hubs. The live model uses the same Open-Meteo forecast product.</td></tr>
+<tr><th>Target events</th><td>New US ground stops and ground delay programs from the FAA ATCSCC Advisory Database (cancellations, proposals, revisions, extensions and non-US facilities excluded): <b id="events">12,661</b> programs. <a href="data/faa-advisories.csv">Download</a>.</td></tr>
+<tr><th>Weather</th><td>Open-Meteo historical forecasts (hourly weather code, gusts, visibility, low cloud, storm energy) at 15 US hubs. The live model uses the same Open-Meteo forecast product.</td></tr>
 <tr><th>Period</th><td id="period">Loading…</td></tr>
 <tr><th>Split</th><td>GAPS score: every third week of two years held back (<span id="testRange">about 5,800 hours</span>), never seen during fitting, so all four seasons are tested. Per-airport outlooks: the same two years and the same held-back weeks. The production models are then refitted on the whole period.</td></tr>
 <tr><th>Not used</th><td>Aircraft counts (no free historical archive), weather at 8 world airports and jet-stream winds (no predictive value in testing), airport forecasts (TAFs; no free historical archive was available).</td></tr>
@@ -62,7 +62,7 @@ td.num{font-family:'JetBrains Mono',monospace}a{color:#1d4ed8}
 
 <h2 id="limits">Limitations and risks</h2>
 <ul>
-  <li><b>Seasonal drift.</b> Trained mostly on summer storm season; on the autumn test weeks the higher estimates ran too high (for example, the index said about 61% when the rate was about 41%). Mitigation: re-centring on the last 30 days. The re-centred model has not yet been tested on new data.</li>
+  <li><b>High estimates have run high live.</b> From 14 November to 22 December 2026, in the 63 hours when it said 50% or more (61% on average), a bad stretch followed 48% of the time. That was the model used before the 22 December update. The live model is re-centred on the most recent 30 days of its test data to limit this. Current figures are on the <a href="track.html">track record</a>.</li>
   <li><b>Highest airport estimates run high.</b> When an airport model says above 50%, about half of those hours saw a new program (70% said, 53% happened). The dashboard shows the 1–10 score, which depends on ranking, not on the exact percentage.</li>
   <li><b>Leans on persistence.</b> Recent programs are a strong input, so the outlooks are better at recognising a bad stretch under way than at warning before the first program.</li>
   <li><b>Smaller samples at some airports.</b> LAX (40 test hours with a new program) and SEA (96) have the fewest, so their scores are the least certain.</li>
@@ -76,13 +76,15 @@ td.num{font-family:'JetBrains Mono',monospace}a{color:#1d4ed8}
   <li>Inputs and outlooks are stored every 10 minutes (<a href="data.html">open data</a>), so live performance can be scored against what actually happened.</li>
   <li>Live track record: every hour the stored outlooks are scored against what the FAA actually did (<a href="track.html">track record</a>).</li>
   <li>Planned: monthly refits with time-series cross-validation and uncertainty intervals.</li>
-  <li>Monitoring: <code>/api/health</code> is checked every 5 minutes by an external service.</li>
+  <li>Monitoring: <code>/api/health</code> is checked every 30 minutes, and a failure raises an alert.</li>
 </ul>
 
 <h2 id="changes">Change history</h2>
 <div class="table-wrap"><table>
 <tr><th>Date (UTC)</th><td><b>Change</b></td></tr>
-<tr><th>2026-11-27</th><td>GAPS score refitted with two new inputs: <b>season</b> (how often this hour is rough in this month) and <b>storm energy</b> (CAPE at the 15 hubs, peak of the next 6 hours). Same two years and held-out weeks: 0.85 for the 1–10 score (was 0.84), 0.86 for the model (was 0.85), still calibrated. Most of the gain is the season; storm energy adds a smaller, real gain in the busy afternoon and evening hours (test: <code>scripts/backtest/test-weather-v2.mjs</code>). The 1–10 readings for time and weather are now the model's own parts. Also tested and not adopted: longer forecast windows, New York weather, airport-weighted weather, storms and rain over the airspace between hubs, snowfall. Per-airport outlooks unchanged. A live track record (outlooks scored against what the FAA did) started the same day.</td></tr>
+<tr><th>2026-12-22</th><td>GAPS score refitted (built and tested 27 November) with two new inputs: <b>season</b> (how often this hour is rough in this month) and <b>storm energy</b> (CAPE at the 15 hubs, peak of the next 6 hours). Same two years and held-out weeks: 0.85 for the 1–10 score (was 0.84), 0.86 for the model (was 0.85), still calibrated. Most of the gain is the season; storm energy adds a smaller, real gain in the busy afternoon and evening hours (test: <code>scripts/backtest/test-weather-v2.mjs</code>). The 1–10 readings for time and weather are now the model's own parts. Also tested and not adopted: longer forecast windows, New York weather, airport-weighted weather, storms and rain over the airspace between hubs, snowfall. Per-airport outlooks unchanged.</td></tr>
+<tr><th>2026-12-22</th><td>Dashboard rebuilt around global metrics. FAA closures that apply to one aircraft type, or that are planned nightly closures, no longer count as an airport closure.</td></tr>
+<tr><th>2026-11-27</th><td>Live track record started: every outlook is scored against what the FAA then did.</td></tr>
 <tr><th>2026-11-20</th><td>Per-airport outlooks refitted on the same two years and tested on every third week: 0.86 pooled (time of day alone 0.79), 0.82 for the 1–10 airport score. Every airport now has enough test events to be judged (previously DFW, ATL, IAH, CLT and LAX did not).</td></tr>
 <tr><th>2026-11-20</th><td>GAPS score refitted on two years of FAA records (November 2024–November 2026, 12,661 programs) and tested on every third week across all seasons: 0.84 for the 1–10 score, 0.85 for the model, with calibrated percentages. Same three inputs and weights. Tested and not adopted: real airport weather reports (no gain over the forecast), programs so far today (+0.005, not clearly real), airport-weighted weather.</td></tr>
 <tr><th>2026-11-19</th><td>Sky Friction Index renamed the GAPS score. Heads-up added for FAA proposed ground delay programs that have not started yet.</td></tr>

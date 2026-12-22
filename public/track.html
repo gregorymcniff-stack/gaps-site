@@ -54,9 +54,9 @@ a{color:#1d4ed8}
 <li>It then reads the FAA's own record of programs (the <a href="https://www.fly.faa.gov/adv/advADB.jsp">ATCSCC Advisory Database</a>) and counts what really started in those 3 hours. This is the same test used on <a href="method.html#score">two years of past data</a>, now run on live readings the model never saw.</li>
 <li>An hour is counted only once its 3 hours are over and the FAA record for them could be read.</li>
 <li><b>"How well it sorts hours"</b> is the chance that a randomly chosen bad hour got a higher score than a randomly chosen calm one. 50% is a coin flip, 100% is perfect.</li>
-<li>The comparison with <b>"time of day only"</b> shows whether the live readings (recent programs and hub weather) add anything beyond the usual daily pattern.</li>
+<li>The comparison with <b>"time of day only"</b> shows whether the live readings (recent programs, hub weather, storm energy and season) add anything beyond the usual daily pattern.</li>
 </ul>
-<p style="font-size:12.5px;color:var(--muted)">The model was refitted on 20 November 2026; hours before that used the earlier fit. Data: <a href="/api/track-record">/api/track-record</a> (JSON).</p>
+<p style="font-size:12.5px;color:var(--muted)">The model was refitted on 20 November 2026 and updated on 22 December 2026 (season and storm energy added). Each hour is judged on the outlook shown at the time. Data: <a href="/api/track-record">/api/track-record</a> (JSON).</p>
 </main>
 <script>
 (async () => {
