@@ -336,7 +336,7 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
 .morerow{margin:12px 0}
 .aplink{font:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit}
 .aplink b{font-family:var(--mono);color:var(--blue)}.aplink:hover b{text-decoration:underline}
-@media (max-width:640px){.board .c-fc,.board .c-wx{display:none}.tbl td,.tbl th{padding:8px 6px}.board th{white-space:normal}}
+@media (max-width:640px){.board .c-fc,.board .c-wx,.board .num small{display:none}.tbl td,.tbl th{padding:8px 6px}.board th{white-space:normal}}
 
 /* live accuracy */
 .acc{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:8px 0 18px}
