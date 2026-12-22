@@ -28,5 +28,5 @@ window.renderModelTable = function (M, opts = {}) {
     `<td class="num"><span class="wbar" style="width:${Math.round(r.share * 60)}px"></span>${pct(r.share)}</td>` +
     `<td>${r.fromLabel || 'typical'} (${r.fmt(r.from)}) → ${r.toLabel || 'elevated'} (${r.fmt(r.to)}): <b>${pct(r.lo)} → ${pct(r.hi)}</b></td></tr>`).join('');
   return `<table><tr><th>Input</th><th>Weight</th><th>Example: change this input alone</th></tr>${tr}</table>` +
-    `<p>With every input at a typical level the chance is about ${pct(E.base)}. Weights are each input's share of the model's total pull (standardised coefficients); they were fitted to 120 days of FAA records, not chosen by hand, and are re-centred on the last ${E.recentring ? E.recentring.days : 30} days.${opts.link ? ' <a href="method.html#formula">Exact formula →</a>' : ''}</p>`;
+    `<p>With every input at a typical level the chance is about ${pct(E.base)}. Weights are each input's share of the model's total pull (standardised coefficients); they were fitted to two years of FAA records, not chosen by hand, and are re-centred on the last ${E.recentring ? E.recentring.days : 30} days.${opts.link ? ' <a href="method.html#formula">Exact formula →</a>' : ''}</p>`;
 };
