@@ -50,7 +50,7 @@ const word10 = s => { const w = WORDS10.find(x => s <= x[0]); return [w[1], w[2]
 const COL10 = s => s <= 2 ? '#15803d' : s <= 4 ? '#65a30d' : s === 5 ? '#64748b' : s <= 7 ? '#c2410c' : '#b91c1c';
 const strip10 = s => Array.from({ length: 10 }, (_, i) => `<span class="${i < s ? 'on' : ''}${i === 4 ? ' avg' : ''}" style="--c:${COL10(s)}"></span>`).join('');
 function meaningOf(s) { const M = TRACK && TRACK.score1to10 && TRACK.score1to10.meaning; return M ? M.find(x => x.score === s) || null : null; }
-const pctWords = r => r == null ? 'n/a' : r < 0.015 ? 'almost never (' + Math.round(r * 100) + '%)' : `${Math.round(r * 100)}% of the time`;
+const pctWords = r => r == null ? 'n/a' : `${Math.round(r * 100)}% of the time`;
 function outlookNow() { const O = SNAP && SNAP.scores && SNAP.scores.outlook; return O && fresh('usHubWx') && fresh('faaAdvisories') ? O : null; }
 
 function renderOutlook() {
@@ -107,7 +107,7 @@ function sourceState(x) {
 }
 function renderSources() {
   const el = $('srcRows'); if (!el) return;
-  const ago = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60000)); return m < 1 ? 'just now' : m < 120 ? m + ' min ago' : Math.round(m / 60) + ' h ago'; };
+  const ago = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60000)); return m < 1 ? 'just now' : m < 120 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
   el.innerHTML = SOURCES.map(x => {
     const s = sourceState(x), by = typeof x.by === 'string' ? x.by : x.by[s.k];
     const [c, t] = !SNAP && !SNAP_ERR ? ['none', 'Loading'] : s.ok ? ['low', 'Current'] : s.backup ? ['moderate', 'Backup in use'] : s.has ? ['moderate', 'Out of date'] : ['none', 'No data'];
@@ -402,7 +402,7 @@ async function getJSON(url, ms) {
   const opts = { cache: 'no-store' }; if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(ms);
   const r = await fetch(url, opts); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
 }
-function renderAll() { renderHeader(); renderSnapshot(); renderSummary(); renderOutlook(); renderBoard(); renderFaa(); if (GL_READY) updateGL(); else drawMap(); renderSources(); renderTrend(); }
+function renderAll() { renderHeader(); renderSnapshot(); renderSummary(); renderOutlook(); renderBoard(); renderFaa(); if (GL_READY) updateGL(); else { drawMap(); mapFoot(); } renderSources(); renderTrend(); }
 async function refreshLive() {
   const first = !SNAP;
   try { const s = await getJSON('/api/live', 20000); if (!s || !s.feeds) throw new Error('unexpected response'); SNAP = s; SNAP_ERR = null; }

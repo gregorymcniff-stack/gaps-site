@@ -178,8 +178,9 @@ export function parseFaaXml(xml) {
         const reason = tag(p[1], 'Reason') || '';
         // Most FAA "closures" are standing restrictions (e.g. closed to transient GA
         // except by permission, or "CLSD TO V-22 VTOL": closed to one aircraft type).
-        // Only a closure to everyone, with no exceptions, counts as full.
-        const restriction = /\bCLSD\s+TO\b|\bEXC\b|NON SKED|TRANSIENT|PPR/.test(reason);
+        // Others are planned nightly closures ("CLSD DLY 0700-1415"). Only a
+        // continuous closure to everyone, with no exceptions, counts as full.
+        const restriction = /\bCLSD\s+TO\b|\bEXC\b|NON SKED|TRANSIENT|PPR|\bCLSD\s+DLY\b/.test(reason);
         out.closures.push({ airport: tag(p[1], 'ARPT'), reason, start: tag(p[1], 'Start'), reopen: tag(p[1], 'Reopen'), full: !restriction });
       }
     } else {

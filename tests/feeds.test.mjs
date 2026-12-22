@@ -44,6 +44,7 @@ test('FAA: a closure to one aircraft type is not an airport closure; a closure t
   assert.equal(partial.closures[0].full, false);
   assert.equal(partial.programLoad, 0);
   assert.deepEqual(partial.affectedAirports, []);
+  assert.equal(closure('!SNA 12/050 SNA AD AP CLSD DLY 0700-1415 2612220700-2612241415').closures[0].full, false); // planned nightly closure
   assert.equal(closure('!HNL 11/500 HNL AD AP CLSD 2611261248-2611270600').closures[0].full, true);
 });
 
