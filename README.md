@@ -12,7 +12,8 @@ Live aviation dashboard at https://dashboardrunway.live (Netlify, publishes `mai
 - `netlify/functions/track-update.mjs` runs hourly: it compares the stored outlooks with the FAA
   advisory database (one cached blob per day) and saves the live track record, served at
   `/api/track-record` and shown on `track.html`. Same target as the backtest (`netlify/lib/track.mjs`).
-- `public/index.html` reads only `/api/live`. Every panel shows the time of its data. A feed that is
+- `public/index.html` reads `/api/live` (current values), `/api/history` (7 days of readings, for trends
+  and usual levels) and `/api/track-record` (live accuracy). The sources table shows the age of every feed. A feed that is
   down shows "No live data"; there are no stand-in numbers.
 
 | Feed | Source | Notes |
