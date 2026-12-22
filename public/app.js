@@ -76,7 +76,7 @@ function renderOutlook() {
   const src = [['Clock and calendar, rated with 2 years of FAA records', []], ['FAA advisories', ['faaAdvisories']], ['Open-Meteo forecast', ['usHubWx']]];
   const why = [`${hh}:00 UTC on a ${d.getUTCDay() % 6 === 0 ? 'weekend' : 'weekday'} in ${MONTHS[d.getUTCMonth()]}, ${I.tod.score >= 6 ? 'usually a busy time' : I.tod.score <= 4 ? 'usually a quiet time' : 'an ordinary time'} for FAA programs`,
     `${F.persist} new ground stop${F.persist === 1 ? '' : 's'} or delay program${F.persist === 1 ? '' : 's'} in the last 3 hours (a typical hour has ${I.medians.persist})`,
-    `forecast storms, fog, low cloud and gusts at 15 hubs: ${F.usHubStressNext3.toFixed(1)} points (typical ${I.medians.weather})${Number.isFinite(F.capeNext6) ? `, plus storm energy (how ready the air is to build thunderstorms) over the next 6 h: ${F.capeNext6.toFixed(1)} (typical ${I.medians.capeNext6 ?? '–'})` : ''}`];
+    `forecast storms, fog, low cloud and gusts at 15 hubs: ${F.usHubStressNext3.toFixed(1)} points (typical ${I.medians.weather})${Number.isFinite(F.capeNext6) ? `, plus storm energy (how ready the air is to build thunderstorms) over the next 6 h: ${F.capeNext6.toFixed(1)} (typical ${Number.isFinite(I.medians.capeNext6) ? I.medians.capeNext6.toFixed(1) : '–'})` : ''}`];
   const parts = rows.map(([n, s1, w], i) => ({ n, s1, w, c: s1 * w, why: why[i], src: src[i] }));
   $('inputs10').innerHTML = parts.map((x, i) => `<div class="i3">
     <div class="i3h"><span class="i3n">${i + 1}. ${esc(x.n)}</span><span class="i3s" style="color:${COL10(x.s1)}">${x.s1}<small>/10</small></span><span class="i3w">× ${Math.round(x.w * 100)}% weight</span><span class="i3c">= ${n2(x.c)}</span></div>
