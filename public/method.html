@@ -48,8 +48,8 @@ a{color:#1d4ed8}
 <main>
 
 <h2>What the number means</h2>
-<p>Behind the GAPS score is the <b>estimated chance that 3 or more new FAA ground stops or ground delay programs start at US airports in the next 3 hours</b>. We call that a "bad stretch". It happened in about <span id="baseRate">20%</span> of hours in the test period.</p>
-<p>Levels: below 10% low · 10–25% moderate · 25–50% elevated · 50% or more high. The dashboard also shows what is typical for the same hour, so you can see whether today is unusual.</p>
+<p>Behind the GAPS score is the <b>estimated chance that 3 or more new FAA ground stops or ground delay programs start at US airports in the next 3 hours</b>. We call that a "bad stretch". It happened in about <span id="baseRate">25%</span> of hours in the test period.</p>
+<p>Levels: below 10% low · 10–25% moderate · 25–50% elevated · 50% or more high.</p>
 
 <h2>What goes into it</h2>
 <table>
@@ -64,7 +64,7 @@ a{color:#1d4ed8}
 <p>To make the outlook easy to read, each input is shown as a score from 1 to 10 where <b>5 is average</b>: the input's rank among all past hours, times ten. A 2 means calmer than about 80% of hours; an 8 means busier than about 80%.</p>
 <p>The final score is the weighted average of the three: <b>time of day 50%, recent FAA programs 35%, weather at US hubs 15%</b>, rounded to a whole number. Example: 0.50 × 2 + 0.35 × 2 + 0.15 × 7 = 2.8 → 3.</p>
 <div class="table-wrap" id="score10">Loading…</div>
-<div class="callout"><b>Accuracy.</b> On the held-out weeks the 1–10 score separated rough hours from calm ones with a score of <b id="auc10">0.82</b>, close to the full model's 0.835 (0.5 = guessing). It is slightly less precise in exchange for being easy to read and check by hand. In this simple form, equal weights work about as well; the 50/35/15 split comes from the tested model.</div>
+<div class="callout"><b>Accuracy.</b> On the held-out weeks the 1–10 score separated rough hours from calm ones with a score of <b id="auc10">0.84</b>, close to the full model's 0.85 (0.5 = guessing). It is slightly less precise in exchange for being easy to read and check by hand. In this simple form, equal weights work about as well; the 50/35/15 split comes from the tested model.</div>
 
 <h2 id="formula">The formula and the weights</h2>
 <p>In plain terms: each input is compared with its average, scaled by how much it varies, multiplied by its weight, and added up. The total is turned into a chance between 0% and 100% with the standard logistic curve.</p>
@@ -105,7 +105,7 @@ a{color:#1d4ed8}
   <li><b>Programs at other airports</b> in the last ~3 hours: a sign the whole system is under strain.</li>
   <li><b>The airport's usual rate</b> at this hour on a weekday or weekend.</li>
 </ul>
-<p>Tested the same way as the index: fitted on the first two-thirds of the period and scored on the held-out weeks. A program already in effect makes a <i>new</i> one less likely, so an airport under a long delay program can show a low chance.</p>
+<p>Tested the same way as the index: every third week was held back, the model was fitted on the rest and scored on the held-back weeks. A program already in effect makes a <i>new</i> one less likely, so an airport under a long delay program can show a low chance.</p>
 <div class="table-wrap" id="apPooled">Loading…</div>
 <h3 style="color:var(--navy);font-size:15px;margin:18px 0 4px">The 1–10 airport score</h3>
 <p>On the dashboard each airport's chance is shown from 1 to 10, where <b>5 is average for that airport</b>: the chance is ranked against that airport's own past hours. Boston has delay programs far more often than Charlotte, so each airport is compared with its own normal. Within each airport the 1–10 score ranked risky hours with a held-out score of <b id="ap10auc">0.81</b>. New programs at a single airport are rare in any 3-hour window, so even high scores mean a minority chance:</p>

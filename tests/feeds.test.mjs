@@ -38,6 +38,16 @@ test('FAA: routine closures (GA restrictions, airshows) are not counted as disru
   assert.ok(d.affectedAirports.includes('EWR') && d.affectedAirports.includes('SFO'));
 });
 
+test('FAA: a closure to one aircraft type is not an airport closure; a closure to everyone is', () => {
+  const closure = reason => parseFaaXml(`<AIRPORT_STATUS_INFORMATION><Delay_type><Name>Airport Closures</Name><Airport_Closure_List><Airport><ARPT>HNL</ARPT><Reason>${reason}</Reason></Airport></Airport_Closure_List></Delay_type></AIRPORT_STATUS_INFORMATION>`);
+  const partial = closure('!HNL 11/427 HNL AD AP CLSD TO V-22 VTOL 2611261248-2712291800');
+  assert.equal(partial.closures[0].full, false);
+  assert.equal(partial.programLoad, 0);
+  assert.deepEqual(partial.affectedAirports, []);
+  assert.equal(closure('!SNA 12/050 SNA AD AP CLSD DLY 0700-1415 2612220700-2612241415').closures[0].full, false); // planned nightly closure
+  assert.equal(closure('!HNL 11/500 HNL AD AP CLSD 2611261248-2611270600').closures[0].full, true);
+});
+
 test('FAA: unrecognised response is an error, not "no programs"', () => {
   assert.throws(() => parseFaaXml('<html>maintenance</html>'));
 });

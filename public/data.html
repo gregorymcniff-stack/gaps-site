@@ -67,8 +67,8 @@ pre{background:var(--panel);border:1px solid var(--border);border-radius:6px;pad
 <tr><td><code>hub_weather_pts_next3h</code></td><td>Index input: bad-weather points summed over 15 US hubs, worst hour of the next 3 (Open-Meteo forecast).</td></tr>
 <tr><td><code>new_programs_last3h</code></td><td>Index input: new US ground stops and ground delay programs in the current and previous two hours (FAA advisory database).</td></tr>
 <tr><td><code>faa_ground_stops</code>, <code>faa_ground_delay_programs</code>, <code>faa_airspace_flow_programs</code>, <code>faa_other_delays</code></td><td>Programs <i>in effect</i> at the time, from FAA NAS Status.</td></tr>
-<tr><td><code>faa_program_load</code></td><td>Count-based load score (0–100) of the programs in effect.</td></tr>
-<tr><td><code>faa_affected_airports</code></td><td>Airports with a program or full closure in effect, separated by semicolons.</td></tr>
+<tr><td><code>faa_program_load</code></td><td>Count-based load score (0–100) of the programs in effect. Before 22 December 2026 it also counted some partial closures (one aircraft type, or planned nightly closures).</td></tr>
+<tr><td><code>faa_affected_airports</code></td><td>Airports with a program or full closure in effect, separated by semicolons. Before 22 December 2026 it also listed some airports with only a partial closure, such as HNL.</td></tr>
 <tr><td><code>aircraft_tracked</code>, <code>aircraft_source</code></td><td>Aircraft count and its source: <code>opensky</code> (airborne, OpenSky) or <code>adsblol</code> (all tracked aircraft, adsb.lol). The two are not directly comparable.</td></tr>
 <tr><td><code>metar_vfr</code>, <code>metar_mvfr</code>, <code>metar_ifr</code>, <code>metar_lifr</code></td><td>Number of monitored airports in each flight category in their latest METAR (23 airports at first; 26 from the per-airport update on 14 Nov 2026).</td></tr>
 <tr><td><code>sigmet_thunderstorm</code>, <code>sigmet_turbulence</code>, <code>sigmet_icing</code>, <code>sigmet_volcanic_ash</code>, <code>sigmet_other</code></td><td>Active SIGMETs worldwide by hazard (international SIGMETs plus US convective and non-convective SIGMETs).</td></tr>
