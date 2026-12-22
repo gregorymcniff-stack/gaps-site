@@ -19,7 +19,7 @@ Live aviation dashboard at https://dashboardrunway.live (Netlify, publishes `mai
 |---|---|---|
 | Aircraft positions | OpenSky Network | Optional free account: set `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET` in Netlify env vars for 10× the request allowance |
 | US ground stops / delay programs | FAA NAS Status | |
-| Airport weather (23 airports) | AviationWeather.gov METAR | |
+| Airport weather (26 airports) | AviationWeather.gov METAR | |
 | Hazards | AviationWeather.gov SIGMETs (international + US) | |
 | Weather model, 250 hPa winds | Open-Meteo | Browser fetches directly if the server copy is missing |
 | Space weather | NOAA SWPC Kp | |

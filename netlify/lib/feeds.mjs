@@ -177,8 +177,9 @@ export function parseFaaXml(xml) {
       for (const p of block.matchAll(/<Airport>([\s\S]*?)<\/Airport>/g)) {
         const reason = tag(p[1], 'Reason') || '';
         // Most FAA "closures" are standing restrictions (e.g. closed to transient GA
-        // except by permission). Only a closure with no exceptions counts as full.
-        const restriction = /\bEXC\b|NON SKED|TRANSIENT|PPR|\bTO\b [A-Z ]*ACFT/.test(reason);
+        // except by permission, or "CLSD TO V-22 VTOL": closed to one aircraft type).
+        // Only a closure to everyone, with no exceptions, counts as full.
+        const restriction = /\bCLSD\s+TO\b|\bEXC\b|NON SKED|TRANSIENT|PPR/.test(reason);
         out.closures.push({ airport: tag(p[1], 'ARPT'), reason, start: tag(p[1], 'Start'), reopen: tag(p[1], 'Reopen'), full: !restriction });
       }
     } else {
@@ -522,7 +523,7 @@ async function fetchEmergencies() {
 // scheduled job, which can run for up to 30 seconds.
 // Bump when the snapshot format changes, so stored snapshots from older code
 // are rebuilt instead of served.
-export const SNAPSHOT_VERSION = 14;
+export const SNAPSHOT_VERSION = 15;
 export async function buildSnapshot({ openskyTimeout = 5000 } = {}) {
   const t0 = Date.now();
   const [opensky, adsblol, faa, metar, sigmet, openmeteo, kp, hubTraffic, emergencies, usHubWx, faaAdvisories, taf] = await Promise.all([
