@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=16">
+<link rel="stylesheet" href="styles.css?v=17">
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to content</a>
@@ -41,13 +41,13 @@
 
 <main class="wrap" id="main">
 
-  <section class="card" aria-labelledby="sumTitle">
+  <section class="card" id="sumCard" aria-labelledby="sumTitle">
     <h2 class="ask-q" id="sumTitle">The global flight system right now</h2>
     <p class="sumline" id="sumLine" aria-live="polite">Loading live data…</p>
     <div class="kpis" id="kpis"></div>
   </section>
 
-  <section class="card" id="trendCard" aria-labelledby="trendTitle">
+  <section class="card" id="trendCard" data-fold aria-labelledby="trendTitle">
     <div class="cardhead"><h2 id="trendTitle">Trend</h2>
       <div class="seg" role="group" aria-label="Time range"><button type="button" data-hours="24" aria-pressed="true">24 hours</button><button type="button" data-hours="168" aria-pressed="false">7 days</button></div></div>
     <div class="seg wrapseg" role="group" aria-label="Measure"><button type="button" data-trend="score" aria-pressed="true">US disruption score</button><button type="button" data-trend="programs" aria-pressed="false">FAA programs</button><button type="button" data-trend="lowvis" aria-pressed="false">Low visibility</button><button type="button" data-trend="hazards" aria-pressed="false">Hazards</button><button type="button" data-trend="aircraft" aria-pressed="false">Aircraft</button></div>
@@ -75,7 +75,7 @@
           <div class="ask-msg" id="apMsg" aria-live="polite"></div>
         </form>
       </div>
-      <div>
+      <div data-fold>
         <h3 class="mini">How the score is worked out</h3>
         <div class="in3" id="inputs10"><span class="sub">Loading live data…</span></div>
         <div class="i3tot" id="calc"></div>
@@ -84,34 +84,36 @@
     </div>
   </section>
 
-  <section class="card" aria-labelledby="boardTitle">
+  <section class="card" id="boardCard" aria-labelledby="boardTitle">
     <div class="cardhead"><h2 id="boardTitle">Airport board</h2>
-      <div class="seg" role="group" aria-label="Region"><button type="button" data-region="all" aria-pressed="true">All 26</button><button type="button" data-region="us" aria-pressed="false">US</button><button type="button" data-region="eu" aria-pressed="false">Europe</button><button type="button" data-region="apac" aria-pressed="false">Asia, Gulf, Pacific</button><button type="button" data-region="sa" aria-pressed="false">South America</button></div></div>
-    <p class="sub boardnote">Most affected first. Select an airport for details. Outside the US, GAPS has live weather but no delay data, so status there is based on weather only.</p>
+      <div class="seg" role="group" aria-label="Region"><button type="button" data-region="all" aria-pressed="true">All</button><button type="button" data-region="us" aria-pressed="false">US</button><button type="button" data-region="eu" aria-pressed="false">Europe</button><button type="button" data-region="apac" aria-pressed="false">Asia, Gulf, Pacific</button><button type="button" data-region="sa" aria-pressed="false">South America</button></div></div>
+    <p class="sub boardnote">Most affected first. GAPS monitors 26 airports in full, and adds any other US airport when the FAA reports a delay there. Select a monitored airport for details. Outside the US, GAPS has live weather but no delay data, so status there is based on weather only.</p>
     <div class="tablewrap"><table class="tbl board"><thead><tr><th>Airport</th><th>Status now</th><th class="c-wx">Cloud and visibility</th><th class="c-fc">Worst in next 12 h</th><th class="num">Outlook 3 h</th></tr></thead><tbody id="board"><tr><td colspan="5" class="empty">Loading live data…</td></tr></tbody></table></div>
     <div class="seg morerow"><button type="button" id="boardMore" hidden>Show all airports</button></div>
     <p class="sub boardnote">Outlook: the chance of a new FAA program there in the next 3 hours, from 1 to 10, where 5 is average for that airport. <a href="method.html#airports">How it was tested →</a></p>
   </section>
 
   <section class="hero">
-    <article class="card faa" aria-labelledby="faaTitle">
+    <article class="card faa" data-fold aria-labelledby="faaTitle">
       <h2 id="faaTitle">FAA programs</h2>
       <div class="sub" id="faaSummary">Loading…</div>
       <div class="faa-prop" id="faaProp" hidden></div>
       <h3>In effect now</h3>
       <ul id="faaNow"></ul>
+      <h3>Other delays reported</h3>
+      <ul id="faaOther"></ul>
       <h3>Started in the last ~3 hours</h3>
       <ul id="faaRecent"></ul>
       <p class="def"><b>Ground stop:</b> flights to an airport are held at their departure airports. <b>Ground delay program:</b> departures to an airport are deliberately delayed to space out arrivals.</p>
       <div class="src" id="faaSrc">Source: FAA NAS Status and ATCSCC advisories</div>
     </article>
-    <article class="card" aria-labelledby="accTitle">
+    <article class="card" data-fold aria-labelledby="accTitle">
       <h2 id="accTitle">Is the score any good? Live results</h2>
       <div id="accBox"><p class="empty">Loading the track record…</p></div>
     </article>
   </section>
 
-  <section class="card mapcard" aria-labelledby="mapTitle">
+  <section class="card mapcard" data-fold aria-labelledby="mapTitle">
     <div class="maphead">
       <h2 id="mapTitle">World map</h2>
       <div class="legend">
@@ -151,7 +153,7 @@
     <p class="sub" style="margin-top:12px">"No extra warning" means useful on its own but adds nothing once the score's inputs are known. Aircraft counts, hazard warnings and space weather are shown for context and are not part of the score. * Tested on the earlier 4-month data (autumn 2026). <a href="method.html">Full test results →</a></p>
   </details>
 
-  <section class="card" id="sources" aria-labelledby="srcTitle">
+  <section class="card" id="sources" data-fold aria-labelledby="srcTitle">
     <h2 id="srcTitle">Where the data comes from</h2>
     <p class="sub boardnote">Every feed is checked every 10 minutes. "Data time" is the time the provider puts on its own data. If a feed fails, GAPS shows its last age or a blank, never a stand-in number.</p>
     <div class="tablewrap"><table class="tbl src-t"><thead><tr><th>Data</th><th>Provider</th><th>Data time</th><th>Received</th><th>State</th></tr></thead><tbody id="srcRows"></tbody></table></div>
@@ -195,6 +197,6 @@
   </div>
 </footer>
 
-<script src="app.js?v=16" defer></script>
+<script src="app.js?v=17" defer></script>
 </body>
 </html>
