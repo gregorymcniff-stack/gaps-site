@@ -12,6 +12,7 @@ const fmtMin = m => !Number.isFinite(m) ? '?' : m >= 60 ? Math.floor(m / 60) + '
 
 let SNAP = null, SNAP_ERR = null, HIST = [], TRACK = null, LAND = null, HUBS = [], LIVE = null;
 let OPEN_AP = null, LAST_FOCUS = null; // airport detail panel
+const PHONE = window.matchMedia('(max-width:640px)');
 let GL = null, GL_READY = false;      // zoomable map (MapLibre)
 
 // ---------------------------------------------------------------- freshness
@@ -157,6 +158,7 @@ function renderSummary() {
   ].join('');
   const say = [];
   if (f) { const g = programsOf(f), where = [...new Set([...f.groundStops, ...f.groundDelays].map(p => p.airport))]; say.push(g ? `The FAA has ${g} ground stop${g === 1 ? '' : 's'} or delay program${g === 1 ? '' : 's'} in effect (${where.slice(0, 5).map(esc).join(', ')}${where.length > 5 ? ' and others' : ''}).` : 'The FAA has no ground stops or delay programs in effect.'); }
+  if (f) { const inP = new Set([...f.groundStops, ...f.groundDelays].map(p => p.airport)), minor = [...new Set(f.arrDepDelays.map(p => p.airport))].filter(a => !inP.has(a)); if (minor.length) say.push(`${minor.length} other US airport${minor.length === 1 ? ' has' : 's have'} delays (${minor.slice(0, 5).join(', ')}${minor.length > 5 ? ' and others' : ''}).`); }
   if (sc) say.push(`The risk of new US disruption in the next 3 hours is ${word10(sc.score)[0].toLowerCase()}.`);
   if (ap) say.push(`${low.length} of ${ap} monitored airports worldwide have low cloud or poor visibility.`);
   $('sumLine').textContent = say.join(' ') || (SNAP ? 'Live data is unavailable right now.' : SNAP_ERR ? 'Cannot reach the GAPS data server. Retrying every 2 minutes.' : 'Loading live data…');
@@ -202,6 +204,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-trend],[data-hours],[data-metric]'); if (!b) return;
   if (b.dataset.hours) TREND_H = +b.dataset.hours; else TREND = b.dataset.trend || b.dataset.metric;
   renderTrend();
+  if (b.dataset.metric) openFold($('trendCard'));
   if (b.dataset.metric) $('trendCard').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
 });
 
@@ -210,6 +213,13 @@ const REGIONS = { all: () => true, us: a => a.region === 'US', eu: a => a.region
 const CAT_WORD = { VFR: 'Good', MVFR: 'Fair', IFR: 'Low', LIFR: 'Very low' };
 const CAT_ORDER = { VFR: 0, MVFR: 1, IFR: 2, LIFR: 3 };
 const BOARD_ROWS = 10; // shown before "Show all"
+// Names for US airports outside the 26 that GAPS monitors in full, used when
+// the FAA lists one of them with a program or a delay.
+const OTHER_US = { LAS: 'Las Vegas', MEM: 'Memphis', DAL: 'Dallas Love Field', FLL: 'Fort Lauderdale', MCO: 'Orlando', TPA: 'Tampa', PBI: 'West Palm Beach', RSW: 'Fort Myers', JAX: 'Jacksonville', DCA: 'Washington Reagan', IAD: 'Washington Dulles', BWI: 'Baltimore', RDU: 'Raleigh-Durham', BNA: 'Nashville', MSY: 'New Orleans', HOU: 'Houston Hobby', AUS: 'Austin', SAT: 'San Antonio', PHX: 'Phoenix', SAN: 'San Diego', SNA: 'Orange County', ONT: 'Ontario, California', BUR: 'Burbank', LGB: 'Long Beach', OAK: 'Oakland', SJC: 'San Jose', SMF: 'Sacramento', PDX: 'Portland, Oregon', SLC: 'Salt Lake City', ASE: 'Aspen', EGE: 'Eagle/Vail', MSP: 'Minneapolis-St Paul', DTW: 'Detroit', MDW: 'Chicago Midway', MKE: 'Milwaukee', STL: 'St Louis', MCI: 'Kansas City', IND: 'Indianapolis', CMH: 'Columbus', CVG: 'Cincinnati', CLE: 'Cleveland', PIT: 'Pittsburgh', BUF: 'Buffalo', SDF: 'Louisville', BDL: 'Hartford', PVD: 'Providence', TEB: 'Teterboro', HPN: 'White Plains', HNL: 'Honolulu', ANC: 'Anchorage', SJU: 'San Juan' };
+const delayedElsewhere = () => {
+  const f = fresh('faa') && feed('faa').data, have = new Set(((SNAP && SNAP.airports) || []).map(a => a.iata));
+  return f ? f.affectedAirports.filter(c => c && !have.has(c)).map(c => ({ iata: c, name: OTHER_US[c] || 'US airport', region: 'US', faaOnly: true })) : [];
+};
 let REGION = 'all', BOARD_ALL = false;
 function wxWords(wx) {
   const w = String(wx || ''), out = [];
@@ -240,15 +250,21 @@ function renderBoard() {
   if (OPEN_AP) openAirport(OPEN_AP, false);
   const el = $('board'); if (!el) return;
   document.querySelectorAll('[data-region]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.region === REGION)));
-  const list = ((SNAP && SNAP.airports) || []).filter(REGIONS[REGION]).map(a => { const s = hubStatus(a), o = airportOutlook(a.iata); return { a, s, o, st: boardStatus(a, s) }; });
+  const list = [...((SNAP && SNAP.airports) || []), ...delayedElsewhere()].filter(REGIONS[REGION]).map(a => { const s = hubStatus(a), o = airportOutlook(a.iata); return { a, s, o, st: boardStatus(a, s) }; });
   if (!list.length) { el.innerHTML = `<tr><td colspan="5" class="empty">${SNAP_ERR ? 'No live data right now.' : 'Loading live data…'}</td></tr>`; return; }
   const rank = { high: 3, moderate: 2, low: 1, none: 0 };
-  list.sort((x, y) => rank[y.st[0]] - rank[x.st[0]] || ((y.o && y.o.score10) || 0) - ((x.o && x.o.score10) || 0) || x.a.iata.localeCompare(y.a.iata));
+  // airports with an FAA delay come before those with only a weather risk
+  list.sort((x, y) => rank[y.st[0]] - rank[x.st[0]] || (y.s.lines.length > 0) - (x.s.lines.length > 0) || ((y.o && y.o.score10) || 0) - ((x.o && x.o.score10) || 0) || x.a.iata.localeCompare(y.a.iata));
+  // every delayed airport shows without "Show all"; on phones the list is shorter
+  const delayed = list.filter(x => x.s.lines.length).length, first = Math.max(PHONE.matches ? 6 : BOARD_ROWS, delayed);
   const more = $('boardMore'), total = list.length;
-  more.hidden = total <= BOARD_ROWS; more.textContent = BOARD_ALL ? `Show only the first ${BOARD_ROWS}` : `Show all ${total} airports`;
-  el.innerHTML = (BOARD_ALL ? list : list.slice(0, BOARD_ROWS)).map(({ a, s, o, st }) => {
+  more.hidden = total <= first; more.textContent = BOARD_ALL ? `Show only the first ${first}` : `Show all ${total} airports`;
+  el.innerHTML = (BOARD_ALL ? list : list.slice(0, first)).map(({ a, s, o, st }) => {
     const m = s.metar, w = worstAhead(a.iata), wx = m && wxWords(m.wx);
     const ahead = !w ? '<span class="sub">No forecast</span>' : w.rank === 0 ? 'Good throughout' : `${w.maybe ? 'Possible ' : ''}${/TS/.test(w.wx || '') ? (w.maybe ? 'thunderstorms' : 'Thunderstorms') : w.maybe ? CAT_WORD[w.cat].toLowerCase() : CAT_WORD[w.cat]}<small>from ${Date.parse(w.t) <= Date.now() ? 'now' : utc(w.t)}</small>`;
+    if (a.faaOnly) return `<tr><td><span class="apname"><b>${esc(a.iata)}</b><small>${esc(a.name)}</small></span></td>
+      <td><span class="pill ${st[0]}">${st[1]}</span><small>${s.lines.map(esc).join('<br>')}</small></td>
+      <td class="c-wx"><span class="sub">Not monitored</span></td><td class="c-fc"><span class="sub">Not monitored</span></td><td class="num"><span class="sub">--</span></td></tr>`;
     return `<tr><td><button type="button" class="aplink" data-ap="${esc(a.iata)}" aria-label="${esc(a.iata)}, ${esc(a.name)}: open details"><b>${esc(a.iata)}</b><small>${esc(a.name)}</small></button></td>
       <td><span class="pill ${st[0]}">${st[1]}</span>${s.lines.length ? `<small>${s.lines.map(esc).join('<br>')}</small>` : ''}</td>
       <td class="c-wx">${m ? `${esc(CAT_WORD[m.fltCat] || 'Not rated')}<small>${[wx, m.windKt != null ? `wind ${m.windKt}${m.gustKt ? ', gusts ' + m.gustKt : ''} kt` : ''].filter(Boolean).map(esc).join(' · ')}</small>` : '<span class="sub">No report</span>'}</td>
@@ -281,17 +297,20 @@ function renderFaa() {
   if (pe) { const P = proposedNow(); pe.hidden = !P.length;
     pe.innerHTML = P.length ? `<h3>Heads-up · proposed, likely to start soon</h3><ul>${P.map(p => `<li><b>${esc(p.airport)}</b><span><span class="what">Ground delay program proposed at ${utc(p.sent)}</span></span></li>`).join('')}</ul><p class="why">${PROP_NOTE}</p>` : ''; }
   const f = feed('faa'), d = f && f.data;
-  const now = $('faaNow'), rec = $('faaRecent');
-  if (!d) { $('faaSummary').textContent = 'No live FAA status data.'; now.innerHTML = ''; }
+  const now = $('faaNow'), rec = $('faaRecent'), oth = $('faaOther');
+  if (!d) { $('faaSummary').textContent = 'No live FAA status data.'; now.innerHTML = ''; oth.innerHTML = ''; }
   else {
-    const items = [];
+    // programs = ground stops and ground delay programs, the same count as the summary
+    const items = [], other = [];
     d.groundStops.forEach(p => items.push(['high', p.airport, 'Ground stop', [p.reason, p.endTime && 'until ' + p.endTime].filter(Boolean).join(' · ')]));
     d.closures.filter(c => c.full).forEach(p => items.push(['high', p.airport, 'Airport closed', p.reopen ? 'reopens ' + p.reopen : '']));
     d.groundDelays.slice().sort((a, b) => (b.avgMin || 0) - (a.avgMin || 0)).forEach(p => items.push([(p.avgMin || 0) >= 60 ? 'high' : '', p.airport, 'Ground delay program · avg ' + fmtMin(p.avgMin) + (p.maxMin ? ', max ' + fmtMin(p.maxMin) : ''), p.reason]));
-    d.airspaceFlows.forEach(p => items.push(['', p.element || 'AFP', 'Airspace flow program' + (p.avgMin ? ' · avg ' + fmtMin(p.avgMin) : ''), p.reason]));
-    d.arrDepDelays.forEach(p => { const l = (p.legs || [])[0] || {}; items.push(['', p.airport, (l.type ? l.type + ' delays ' : 'Delays ') + fmtMin(l.minMin) + '–' + fmtMin(l.maxMin), l.trend ? l.trend.toLowerCase() : p.reason]); });
-    $('faaSummary').textContent = (items.length ? items.length + ' in effect across the US' : 'No ground stops or delay programs in effect') + ' · ' + asOf('faa');
-    now.innerHTML = items.length ? items.map(([c, ap, what, why]) => `<li class="${c}"><b>${esc(ap)}</b><span><span class="what">${esc(what)}</span>${why ? `<br><span class="why">${esc(why)}</span>` : ''}</span></li>`).join('') : '<li class="empty" style="display:block">None right now.</li>';
+    d.airspaceFlows.forEach(p => other.push(['', p.element || 'AFP', 'Airspace flow program' + (p.avgMin ? ' · avg ' + fmtMin(p.avgMin) : ''), p.reason]));
+    d.arrDepDelays.forEach(p => { const l = (p.legs || [])[0] || {}; other.push(['', p.airport, delayText(p), l.trend ? l.trend.toLowerCase() : p.reason]); });
+    const n = programsOf(d), li = ([c, ap, what, why]) => `<li class="${c}"><b>${esc(ap)}</b><span><span class="what">${esc(what)}</span>${why ? `<br><span class="why">${esc(why)}</span>` : ''}</span></li>`;
+    const none = '<li class="empty" style="display:block">None right now.</li>';
+    $('faaSummary').textContent = (n ? `${n} ground stop${n === 1 ? '' : 's'} or delay program${n === 1 ? '' : 's'} in effect` : 'No ground stops or delay programs in effect') + (other.length ? ` · ${other.length} other delay${other.length === 1 ? '' : 's'}` : '') + ' · ' + asOf('faa');
+    now.innerHTML = items.map(li).join('') || none; oth.innerHTML = other.map(li).join('') || none;
   }
   const O = SNAP && SNAP.scores && SNAP.scores.outlook;
   const rp = O && fresh('faaAdvisories') ? (O.features.recentPrograms || []) : null;
@@ -305,6 +324,7 @@ function renderFaa() {
 // ---------------------------------------------------------------- map
 // Weather reports are hourly; one older than 2 hours is treated as missing.
 const currentReports = () => fresh('metar') ? feed('metar').data.reports.filter(r => Date.now() - Date.parse(r.obsTime) <= 120 * 60000) : [];
+const delayText = p => { const l = (p.legs || [])[0] || {}; return (l.type ? l.type + ' delays ' : 'Delays ') + fmtMin(l.minMin) + '–' + fmtMin(l.maxMin); };
 function hubStatus(a) {
   const f = fresh('faa') && feed('faa').data, mt = fresh('metar') && feed('metar').data;
   const out = { status: (a.region === 'US' && f) || (mt && currentReports().some(x => x.iata === a.iata)) ? 'normal' : 'unknown', label: a.iata, lines: [] };
@@ -314,7 +334,7 @@ function hubStatus(a) {
     if (gs) { out.status = 'high'; out.label += ' ground stop'; out.lines.push('FAA ground stop' + (gs.reason ? ': ' + gs.reason : '')); }
     else if (cl) { out.status = 'high'; out.label += ' closed'; out.lines.push('Airport closed'); }
     else if (gd) { out.status = (gd.avgMin || 0) >= 60 ? 'high' : 'watch'; out.label += ' delays ' + fmtMin(gd.avgMin); out.lines.push('Ground delay program, avg ' + fmtMin(gd.avgMin) + (gd.reason ? ' (' + gd.reason + ')' : '')); }
-    else if (ad) { out.status = 'watch'; out.label += ' delays'; out.lines.push('Arrival/departure delays'); }
+    else if (ad) { out.status = 'watch'; out.label += ' delays'; out.lines.push(delayText(ad)); }
   }
   const r = mt && currentReports().find(x => x.iata === a.iata);
   if (r) {
@@ -421,6 +441,35 @@ function prepLand(rings) { // unwrap shapes that cross the 180° line and draw t
     out.push(u); const xs = u.map(p => p[0]); if (Math.max(...xs) > 180) out.push(u.map(p => [p[0] - 360, p[1]])); if (Math.min(...xs) < -180) out.push(u.map(p => [p[0] + 360, p[1]])); });
   return out;
 }
+
+// ---------------------------------------------------------------- phone layout
+// On a phone the board follows the summary, and the longer sections fold to
+// their headings. Wider screens show everything.
+function openFold(sec, open = true) {
+  const b = sec && sec.querySelector('.foldbtn'); if (!b) return;
+  sec.classList.toggle('folded', !open); b.setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  if (sec.id === 'trendCard') renderTrend();
+  if (sec.classList.contains('mapcard')) { if (GL) GL.resize(); if (!GL_READY) drawMap(); }
+}
+function layoutForScreen() {
+  const phone = PHONE.matches, board = $('boardCard');
+  if (phone) $('sumCard').after(board); else $('outlookCard').after(board);
+  document.querySelectorAll('[data-fold]').forEach(sec => {
+    const h = sec.querySelector('h2,h3'), b = h.querySelector('.foldbtn');
+    if (phone && !b) {
+      const n = document.createElement('button'); n.type = 'button'; n.className = 'foldbtn'; n.textContent = h.textContent; h.replaceChildren(n);
+      openFold(sec, false);
+    } else if (!phone && b) { openFold(sec); h.textContent = b.textContent; }
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.foldbtn'); if (b) { const sec = b.closest('[data-fold]'); openFold(sec, sec.classList.contains('folded')); }
+  if (e.target.closest('a[href="#sources"]')) openFold($('sources'));
+});
+PHONE.addEventListener('change', () => { layoutForScreen(); renderBoard(); });
+layoutForScreen();
+if (location.hash === '#sources') openFold($('sources'));
 
 tick(); setInterval(tick, 1000);
 renderAll();

@@ -348,3 +348,15 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
 .hero>.card{min-width:0}
 @media (max-width:640px){.src-t th:nth-child(2),.src-t td:nth-child(2){display:none}.pill{white-space:nowrap}}
 .i3tot:empty{display:none}
+
+/* phone: long sections fold to their headings (layoutForScreen in app.js) */
+.apname b{font-family:var(--mono);color:var(--ink)}
+.foldbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:28px}
+.foldbtn::after{content:'';flex:none;width:8px;height:8px;margin:0 4px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(-135deg)}
+.folded .foldbtn::after{transform:rotate(45deg)}
+.foldbtn:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:4px}
+@media (max-width:640px){
+  .cardhead:has(.foldbtn) h2,.maphead:has(.foldbtn) h2{flex:1 0 100%}
+  .folded>:not(:has(.foldbtn)),.folded>.cardhead>:not(:has(.foldbtn)),.folded>.maphead>:not(:has(.foldbtn)){display:none!important}
+  .folded .maphead{border-bottom:0}
+}
