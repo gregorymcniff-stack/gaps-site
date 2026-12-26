@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAPS Operations View · US airspace now and the next 18 hours</title>
+<meta name="description" content="For aviation professionals: the FAA operations plan, programs in effect, staffing triggers, terminal forecasts and the GAPS outlook on one timeline, with the source and time of every item.">
+<meta name="theme-color" content="#0b2a4a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="canonical" href="https://dashboardrunway.live/ops.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=21">
+</head>
+<body class="ops">
+<a class="sr-only" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M12 35 L52 18 L40 35 L52 46 L31 40 L23 54 L24 38 Z" fill="#fff"/><path d="M18 38 L32 33" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/></svg></div>
+      <div><h1>GAPS</h1><p>Operations view · for aviation professionals</p></div>
+    </div>
+    <div class="top-stats">
+      <span class="livepill down" id="livePill"><span class="dot"></span><span id="liveText">CONNECTING</span></span>
+      <div class="top-stat"><div class="k">UTC</div><div class="v" id="clock">--:--</div><div class="local" id="eastern"></div></div>
+      <a class="fb-link" href="./">Main dashboard</a>
+      <a class="fb-link" href="feedback.html">Feedback</a>
+    </div>
+  </div>
+</header>
+<div class="statusbar" aria-label="Data feed status"><div class="statusbar-in" id="feeds"><span class="feed off"><i></i>Connecting to the GAPS data server…</span></div></div>
+
+<main class="wrap" id="main">
+  <section class="card" aria-labelledby="sumTitle">
+    <div class="cardhead"><h2 id="sumTitle">US airspace right now</h2>
+      <div class="seg noprint"><button type="button" id="copyBtn">Copy briefing</button><button type="button" id="printBtn">Print</button></div></div>
+    <p class="sumline" id="sumLine" aria-live="polite">Loading live data…</p>
+    <div class="kpis" id="kpis"></div>
+    <span class="sr-only" id="copyMsg" role="status"></span>
+  </section>
+
+  <section class="card" aria-labelledby="watchTitle">
+    <h2 id="watchTitle">Airports to watch, next 18 hours</h2>
+    <p class="sub">The FAA operations plan set against the terminal forecast, hour by hour. Highest concern first.</p>
+    <div class="oplegend" id="legend">
+      <span><i class="pb active"></i>Program in effect</span><span><i class="pb expected"></i>Expected</span><span><i class="pb probable"></i>Probable</span><span><i class="pb possible"></i>Possible</span>
+      <span class="sep"><i class="wx-VFR"></i>VFR</span><span><i class="wx-MVFR">M</i>MVFR</span><span><i class="wx-IFR">I</i>IFR</span><span><i class="wx-LIFR">L</i>LIFR</span><span><i class="wx-VFR">T</i>Thunderstorm</span>
+    </div>
+    <div id="watch"><p class="empty">Loading live data…</p></div>
+    <div class="seg morerow noprint"><button type="button" id="watchMore" hidden>Show all</button></div>
+    <p class="sub">Top bar: FAA programs in effect or planned. "After" times have no end in the plan, so their bars run to the edge. Bottom bar: worst condition in the TAF for each hour, including TEMPO and PROB groups. <b>Not in FAA plan</b> marks a Core 30 airport with IFR, LIFR, thunderstorms or gusts of 35 kt or more in its forecast, or a high GAPS outlook, that the plan does not mention. It is a prompt to look, not a finding.</p>
+  </section>
+
+  <div class="opgrid">
+   <div>
+    <section class="card" aria-labelledby="noteTitle"><h2 id="noteTitle">Command Center notes</h2><div id="notes"></div></section>
+    <section class="card" aria-labelledby="staffTitle"><h2 id="staffTitle">Staffing triggers</h2><div id="staffing"></div></section>
+    <section class="card" aria-labelledby="rwyTitle"><h2 id="rwyTitle">Runways and equipment</h2><div id="runways"></div></section>
+    <section class="card" aria-labelledby="launchTitle"><h2 id="launchTitle">Launch and reentry windows</h2><div id="launches"></div></section>
+   </div>
+   <div>
+    <section class="card" aria-labelledby="chgTitle"><h2 id="chgTitle">Changed since the last plan</h2><div id="changes"></div></section>
+    <section class="card" aria-labelledby="enrTitle"><h2 id="enrTitle">En route</h2><div id="enroute"></div></section>
+   </div>
+  </div>
+
+  <section class="card" aria-labelledby="checkTitle">
+    <h2 id="checkTitle">How often do these forecasts come true?</h2>
+    <div class="two">
+      <div><h3 class="mini">FAA morning plan</h3><div id="planCheck"><p class="empty">Loading…</p></div></div>
+      <div><h3 class="mini">GAPS 3-hour outlook, live since November</h3><div id="gapsCheck"><p class="empty">Loading…</p></div></div>
+    </div>
+  </section>
+
+  <section class="card about" aria-labelledby="srcTitle">
+    <div><h2 id="srcTitle">Sources</h2>
+      <div class="tablewrap"><table class="tbl"><thead><tr><th>Data</th><th>Provider's time</th><th>Received</th><th>State</th></tr></thead><tbody id="srcRows"></tbody></table></div></div>
+    <div><h2>Before you rely on this</h2>
+      <p><b>Not for operational use.</b> GAPS is independent and has no affiliation with the FAA. Official information is at <a href="https://nasstatus.faa.gov/">nasstatus.faa.gov</a> and <a href="https://www.fly.faa.gov/adv/adv_spt">the current operations plan</a>.</p>
+      <p>Plan text is the FAA's own wording. GAPS adds the timeline, the comparisons and the outlook. VIP movements in the plan are left out on purpose.</p>
+      <p><a href="/api/live">Live data (JSON)</a> · <a href="data.html">Downloads</a> · <a href="method.html">Method and tests</a> · <a href="track.html">Track record</a> · <a href="https://github.com/gregorymcniff-stack/gaps-site">Source code</a></p></div>
+  </section>
+</main>
+<footer><p class="foot-disc">GAPS is an independent project with no affiliation to the FAA, any airline or airport. For general information only; not for flight planning or operational use.</p>
+<div class="foot-in"><div>Data: FAA · NOAA Aviation Weather Center · <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0). <a href="sources.html">Sources &amp; terms</a></div></div></footer>
+<script src="ops.js?v=21" defer></script>
+</body>
+</html>

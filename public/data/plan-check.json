@@ -1,0 +1,29 @@
+{
+ "source": "FAA ATCSCC advisory database",
+ "first": "2026-09-26",
+ "last": "2026-12-24",
+ "days": 90,
+ "skipped": [],
+ "method": "Last plan issued 0900-1400 UTC each day; a listing counts as followed when a new ground stop or ground delay program was issued at that airport from the plan until 0800 UTC the next day.",
+ "byLikelihood": {
+  "possible": {
+   "listed": 515,
+   "followed": 213
+  },
+  "expected": {
+   "listed": 8,
+   "followed": 4
+  },
+  "probable": {
+   "listed": 12,
+   "followed": 11
+  }
+ },
+ "hubs": {
+  "count": 15,
+  "programsAirportDays": 193,
+  "listed": 125,
+  "notListed": 68,
+  "quietNotListed": 999
+ }
+}

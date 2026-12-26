@@ -4,7 +4,7 @@
 // Feeds the dashboard cannot do without (minutes before they count as stale).
 export const CRITICAL = { faa: 25, faaAdvisories: 30, usHubWx: 90, metar: 90, sigmet: 60 };
 // Shown in the report but never fail the check.
-export const INFO = { kp: 240, emergencies: 30, openmeteo: 90, hubTraffic: 30 };
+export const INFO = { kp: 240, emergencies: 30, openmeteo: 90, hubTraffic: 30, plan: 30, faaEvents: 30, usWx: 90 };
 export const COLLECTOR_MAX_MIN = 25; // scheduled every 10 minutes: allow two misses
 
 const ageMin = (iso, now) => (iso ? (now - Date.parse(iso)) / 60000 : Infinity);

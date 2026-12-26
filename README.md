@@ -20,12 +20,19 @@ Live aviation dashboard at https://dashboardrunway.live (Netlify, publishes `mai
 |---|---|---|
 | Aircraft positions | OpenSky Network | Optional free account: set `OPENSKY_CLIENT_ID` / `OPENSKY_CLIENT_SECRET` in Netlify env vars for 10× the request allowance |
 | US ground stops / delay programs | FAA NAS Status | |
+| FAA operations plan, current and previous (`lib/plan.mjs`) | FAA Command Center (fly.faa.gov) | Operations view only; an unknown layout is an error, never an empty plan |
+| Runways in use, arrival rate, extension chance, deicing | FAA NAS Status (airport events) | Operations view only; airports with an event |
+| METAR and TAF, Core 30 and airports often in the plan | AviationWeather.gov | Operations view only |
 | Airport weather (26 airports) | AviationWeather.gov METAR | |
 | Hazards | AviationWeather.gov SIGMETs (international + US) | |
 | Weather model, 250 hPa winds | Open-Meteo | Browser fetches directly if the server copy is missing |
 | Space weather | NOAA SWPC Kp | |
 | Emergency squawks, aircraft near hubs | adsb.lol | Community receivers |
 | Europe flow regulations | EUROCONTROL | Not connected: needs an approved B2B account |
+
+- `public/ops.html` + `ops.js` is the operations view for aviation professionals. It reads the same `/api/live`
+  snapshot, plus `public/data/plan-check.json`: how often the FAA morning plan came true, made by
+  `scripts/backtest/plan-check.mjs`.
 
 ## Tests
 

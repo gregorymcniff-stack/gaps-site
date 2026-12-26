@@ -37,6 +37,8 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05
 <tr><th>Data</th><th>Provider</th><th>Used for</th><th>Licence / terms</th></tr>
 <tr><td>Ground stops, delay programs, closures</td><td><a href="https://nasstatus.faa.gov/">FAA NAS Status</a></td><td>Programs in effect, airport status</td><td>US government work, public domain</td></tr>
 <tr><td>Traffic management advisories</td><td><a href="https://www.fly.faa.gov/adv/advADB">FAA ATCSCC Advisory Database</a></td><td>Programs started recently; the backtest</td><td>US government work, public domain</td></tr>
+<tr><td>Operations plan (current and previous)</td><td><a href="https://www.fly.faa.gov/adv/adv_spt">FAA Command Center</a></td><td>The <a href="ops.html">operations view</a>; the check of past morning plans</td><td>US government work, public domain</td></tr>
+<tr><td>Runways in use, arrival rates, extension chance, deicing</td><td><a href="https://nasstatus.faa.gov/">FAA NAS Status</a></td><td>The operations view</td><td>US government work, public domain</td></tr>
 <tr><td>Airport weather reports (METAR) and SIGMETs</td><td><a href="https://aviationweather.gov/">NOAA Aviation Weather Center</a></td><td>Airport weather, hazard areas</td><td>US government work, public domain</td></tr>
 <tr><td>Weather forecasts and history</td><td><a href="https://open-meteo.com/">Open-Meteo</a></td><td>US hub forecast (index input), world weather, the backtest</td><td><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Weather data by Open-Meteo.com. Free tier for non-commercial use.</td></tr>
 <tr><td>Planetary K-index</td><td><a href="https://www.swpc.noaa.gov/">NOAA Space Weather Prediction Center</a></td><td>Space weather</td><td>US government work, public domain</td></tr>
@@ -60,7 +62,7 @@ th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05
 <h2>Reuse</h2>
 <p>If you reuse data shown here, follow each provider's licence above, including credit to Open-Meteo (CC BY 4.0) and adsb.lol (ODbL). The backtest scripts and results are in the <a href="https://github.com/gregorymcniff-stack/gaps-site">source repository</a>.</p>
 </main>
-<script src="shared.js?v=20"></script>
+<script src="shared.js?v=21"></script>
 <script>
 (async function live() {
   try { const s = await getJSON('/api/live', 20000); if (!s || !s.feeds) throw new Error('unexpected response'); SNAP = s; SNAP_ERR = null; }

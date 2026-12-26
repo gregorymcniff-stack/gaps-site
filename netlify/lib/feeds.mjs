@@ -1,4 +1,5 @@
 import model from '../../public/data/sfi-model.json' with { type: 'json' };
+import { parsePlan, planChanges, PLAN_URL, PREV_PLAN_URL } from './plan.mjs';
 // GAPS live-data collector.
 // Fetches every public feed on the server (not in the visitor's browser), so
 // browser cross-site blocks and per-visitor rate limits no longer apply.
@@ -509,6 +510,53 @@ async function fetchTaf() {
   return { data: { airports } };
 }
 
+// ---------------------------------------------------------------- Operations view: FAA plan, airport events, US weather
+// The FAA Command Center's current operations plan, and what changed since the
+// plan before it. The previous plan is optional: without it, no changes are shown.
+async function fetchPlan() {
+  const [now, prev] = await Promise.all([get(PLAN_URL).then(r => r.text()), get(PREV_PLAN_URL).then(r => r.text()).then(parsePlan).catch(() => null)]);
+  const plan = parsePlan(now);
+  return { data: { ...plan, changes: planChanges(plan, prev) }, sourceTime: plan.issued };
+}
+// Airport events behind the FAA's NAS Status page. It carries details the XML
+// feed leaves out: the chance a ground stop is extended, runways in use and
+// arrival rate, and deicing. The FAA lists only airports that have an event.
+export function parseAirportEvents(arr, nowMs = Date.now()) {
+  if (!Array.isArray(arr)) throw new Error('unexpected response');
+  const out = { stops: {}, delays: {}, trends: [], configs: [], deicing: [] };
+  for (const a of arr) {
+    const id = a.airportId; if (!/^[A-Z0-9]{3}$/.test(id || '')) continue;
+    const gs = a.groundStop, gd = a.groundDelay, c = a.airportConfig, ice = a.deicing;
+    if (gs) out.stops[id] = { end: gs.endTime || null, extend: { LOW: 'low', MEDIUM: 'medium', HIGH: 'high' }[gs.probabilityOfExtension] || null };
+    if (gd) out.delays[id] = { start: gd.startTime || null, end: gd.endTime || null };
+    for (const [k, d] of [['Arrival', a.arrivalDelay], ['Departure', a.departureDelay]]) if (d) out.trends.push({ airport: id, kind: k, avg: d.averageDelay ?? null, trend: String(d.trend || '').toLowerCase() || null, reason: d.reason || null });
+    if (c && c.arrivalRunwayConfig) out.configs.push({ airport: id, arr: c.arrivalRunwayConfig, dep: c.departureRunwayConfig || null, rate: Number.isFinite(c.arrivalRate) ? c.arrivalRate : null, at: c.sourceTimeStamp || c.createdAt || null });
+    if (ice && !(Date.parse(ice.expTime) < nowMs)) out.deicing.push({ airport: id, since: ice.eventTime || null });
+  }
+  return out;
+}
+async function fetchAirportEvents() {
+  return { data: parseAirportEvents(await (await get('https://nasstatus.faa.gov/api/airport-events')).json()) };
+}
+// The FAA's Core 30 airports, then others that often appear in the plan.
+export const CORE30 = ['ATL', 'BOS', 'BWI', 'CLT', 'DCA', 'DEN', 'DFW', 'DTW', 'EWR', 'FLL', 'HNL', 'IAD', 'IAH', 'JFK', 'LAS', 'LAX', 'LGA', 'MCO', 'MDW', 'MEM', 'MIA', 'MSP', 'ORD', 'PHL', 'PHX', 'SAN', 'SEA', 'SFO', 'SLC', 'TPA'];
+const PLAN_EXTRA = ['TEB', 'HPN', 'ASE', 'EGE', 'PBI', 'BCT', 'OPF', 'APF', 'SUA', 'RSW', 'AUS', 'SAT', 'HOU', 'DAL', 'STL', 'BNA', 'RDU'];
+const icaoOf = c => (c === 'HNL' ? 'PHNL' : 'K' + c);
+async function fetchUsWeather() {
+  const codes = [...CORE30, ...PLAN_EXTRA], ids = codes.map(icaoOf).join(','), now = Date.now(), H = 18;
+  const [metars, tafs] = await Promise.all(['metar', 'taf'].map(k => get(`https://aviationweather.gov/api/data/${k}?ids=${ids}&format=json`, { timeout: 12000 }).then(r => r.json())));
+  if (!Array.isArray(metars) || !Array.isArray(tafs) || !metars.length) throw new Error('no reports returned');
+  const airports = {};
+  for (const c of codes) {
+    const m = metars.filter(x => x.icaoId === icaoOf(c)).sort((a, b) => b.obsTime - a.obsTime)[0], t = tafs.filter(x => x.icaoId === icaoOf(c)).sort((a, b) => String(b.issueTime).localeCompare(String(a.issueTime)))[0];
+    airports[c] = {
+      now: m ? { at: new Date(m.obsTime * 1000).toISOString(), cat: m.fltCat || null, dir: m.wdir ?? null, kt: m.wspd ?? null, gust: m.wgst ?? null, vis: m.visib ?? null, ceil: cloudCeil(m.clouds, m.vertVis), wx: m.wxString || '', raw: m.rawOb } : null,
+      taf: t ? { issued: t.issueTime, raw: t.rawTAF, hours: tafTimeline(t, now, H).map(h => [h.cat, h.wx || '', h.gustKt || 0, h.alt ? h.alt.cat : null, h.alt ? h.alt.wx || '' : '']) } : null,
+    };
+  }
+  return { data: { from: new Date(Math.floor(now / 3600000) * 3600000).toISOString(), core30: CORE30, airports }, sourceTime: Object.values(airports).reduce((t, a) => (a.now && a.now.at > t ? a.now.at : t), '') || null };
+}
+
 async function fetchEmergencies() {
   const lists = await Promise.all(['7700', '7600', '7500'].map(sq =>
     get(`https://api.adsb.lol/v2/sqk/${sq}`, { timeout: 6000 }).then(r => r.json()).then(j => (j.ac || []).map(a => ({ ...a, sq })))));
@@ -524,12 +572,13 @@ async function fetchEmergencies() {
 // scheduled job, which can run for up to 30 seconds.
 // Bump when the snapshot format changes, so stored snapshots from older code
 // are rebuilt instead of served.
-export const SNAPSHOT_VERSION = 16;
+export const SNAPSHOT_VERSION = 17;
 export async function buildSnapshot({ openskyTimeout = 5000 } = {}) {
   const t0 = Date.now();
-  const [opensky, adsblol, faa, metar, sigmet, openmeteo, kp, hubTraffic, emergencies, usHubWx, faaAdvisories, taf] = await Promise.all([
+  const [opensky, adsblol, faa, metar, sigmet, openmeteo, kp, hubTraffic, emergencies, usHubWx, faaAdvisories, taf, plan, faaEvents, usWx] = await Promise.all([
     feed('opensky', () => fetchOpenSky(openskyTimeout)), feed('adsblol', fetchAdsbLol), feed('faa', fetchFaa), feed('metar', fetchMetar), feed('sigmet', fetchSigmets),
     feed('openmeteo', fetchOpenMeteo), feed('kp', fetchKp), feed('hubTraffic', fetchHubTraffic), feed('emergencies', fetchEmergencies), feed('usHubWx', fetchUsHubWeather), feed('faaAdvisories', fetchFaaAdvisories), feed('taf', fetchTaf),
+    feed('plan', fetchPlan), feed('faaEvents', fetchAirportEvents), feed('usWx', fetchUsWeather),
   ]);
   // Backup aircraft source only when both main sources failed, and only in the
   // scheduled job (it takes ~15 s, too long to keep a visitor waiting).
@@ -538,7 +587,7 @@ export async function buildSnapshot({ openskyTimeout = 5000 } = {}) {
   return {
     version: SNAPSHOT_VERSION, generatedAt: new Date().toISOString(), buildMs: Date.now() - t0,
     airports: AIRPORTS,
-    feeds: { opensky, adsblol, adsbfi, faa, metar, sigmet, openmeteo, kp, hubTraffic, emergencies, usHubWx, faaAdvisories, taf,
+    feeds: { opensky, adsblol, adsbfi, faa, metar, sigmet, openmeteo, kp, hubTraffic, emergencies, usHubWx, faaAdvisories, taf, plan, faaEvents, usWx,
       eurocontrol: { ok: false, fetchedAt: null, sourceTime: null, error: 'not connected', note: 'EUROCONTROL flow data needs an approved B2B account; no free public feed exists.', data: null } },
   };
 }
