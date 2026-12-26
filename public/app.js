@@ -274,6 +274,46 @@ function renderBoard() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-region]'); if (b) { REGION = b.dataset.region; renderBoard(); } if (e.target.id === 'boardMore') { BOARD_ALL = !BOARD_ALL; renderBoard(); } });
 
+// ---------------------------------------------------------------- plain answer at the top, for someone new to flying terms
+const spellMin = m => m < 60 ? `${m} minutes` : `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'}${m % 60 ? ` ${m % 60} min` : ''}`;
+const placeName = c => { const a = ((SNAP && SNAP.airports) || []).find(x => x.iata === c); return (a && a.name) || OTHER_US[c] || ''; };
+const placeCode = c => { const n = placeName(c); return n ? n.endsWith(c) ? n : `${n} (${c})` : `${c} airport`; };
+// One line per held-up US airport, worst first. Same FAA data as the panels below.
+function heldUp(f) {
+  const seen = new Set(), out = [], add = (airport, big, text) => { if (airport && !seen.has(airport)) { seen.add(airport); out.push({ airport, big, text }); } };
+  f.closures.filter(c => c.full).forEach(p => add(p.airport, true, 'the airport is closed'));
+  f.groundStops.forEach(p => add(p.airport, true, 'flights going there are being held on the ground'));
+  f.groundDelays.slice().sort((a, b) => (b.avgMin || 0) - (a.avgMin || 0)).forEach(p => add(p.airport, true, 'flights going there are leaving late' + (Number.isFinite(p.avgMin) ? `, by ${spellMin(p.avgMin)} on average` : '')));
+  f.arrDepDelays.forEach(p => { const l = (p.legs || [])[0] || {}, k = { Departure: 'departures', Arrival: 'arrivals' }[l.type] || 'flights'; add(p.airport, false, k + ' are running late' + (Number.isFinite(l.maxMin) ? `, by up to ${spellMin(l.maxMin)}` : '')); });
+  return out;
+}
+// Compared with an average hour, because that is what the score measures.
+const chanceWords = s => s <= 4 ? 'less likely than usual' : s === 5 ? 'about as likely as usual' : s <= 7 ? 'somewhat more likely than usual' : 'much more likely than usual';
+function renderPlain() {
+  const el = $('plainBox'); if (!el) return;
+  const f = fresh('faa') && feed('faa').data, sc = outlookNow() && SNAP.scores.scale;
+  $('plainTime').textContent = SNAP ? `Updated ${localTime(SNAP.generatedAt)}. ` : '';
+  if (!f && !SNAP && !SNAP_ERR) return;
+  const next = `<p class="plain-next"><b>Next 3 hours:</b> ${sc ? `new trouble is ${chanceWords(sc.score)}.` : 'no forecast available right now.'}</p>`;
+  if (!f) { el.innerHTML = `<div class="plain-ans none"><b>We can't tell right now</b><span>The live FAA airport data is not coming through.</span></div>${SNAP ? next : ''}`; return; }
+  const list = heldUp(f), big = list.filter(x => x.big).length, flows = f.airspaceFlows.length;
+  // 3 is the same line the score uses for a rough stretch
+  const [tone, word, line] = big >= 3 ? ['high', 'No', `${big} airports have serious holdups.`] :
+    list.length ? ['moderate', 'Mostly', `${list.length} US airport${list.length === 1 ? ' has' : 's have'} delays. The FAA reports none at the others.`] :
+    flows ? ['moderate', 'Mostly', 'No airport is held up, but flights through some busy airspace are being slowed.'] :
+    ['low', 'Yes', 'The FAA reports no airport delays.'];
+  el.innerHTML = `<div class="plain-ans ${tone}"><b>${word}</b><span>${line}</span></div>` +
+    (list.length ? `<ul class="plain-list">${list.slice(0, 5).map(x => `<li><b>${esc(placeCode(x.airport))}:</b> ${esc(x.text)}.</li>`).join('')}${list.length > 5 ? `<li>And ${list.length - 5} more, listed below.</li>` : ''}</ul>` : '') + next;
+}
+// Same plain wording at the top of one airport's panel.
+function plainAirport(a, s) {
+  const f = fresh('faa') && feed('faa').data, h = f && a.region === 'US' ? heldUp(f).find(x => x.airport === a.iata) : null, o = airportOutlook(a.iata), m = s.metar;
+  const now = a.region !== 'US' ? 'GAPS has no live delay data for airports outside the US, only weather.' : !f ? 'The live delay data is not coming through right now.' : h ? `Held up: ${h.text}.` : 'The FAA reports no delays here right now.';
+  const sky = m && { VFR: 'clear enough for normal flying', MVFR: 'a bit cloudy or hazy', IFR: 'low cloud or poor visibility, which can slow flights', LIFR: 'very low cloud or fog, which often slows flights' }[m.fltCat];
+  const storm = m && /TS/.test(m.wx || '') ? 'thunderstorms, which often slow flights' : sky;
+  return `<div class="dr-sec dr-plain"><h3>In plain words</h3><p><b>${esc(now)}</b></p>${o && Number.isFinite(o.score10) ? `<p>New trouble in the next 3 hours is ${chanceWords(o.score10)} for this airport.</p>` : ''}${storm ? `<p>Weather now: ${storm}.</p>` : ''}</div>`;
+}
+
 // ---------------------------------------------------------------- live accuracy (hourly check against FAA records)
 function renderAccuracy(failed) {
   const el = $('accBox'); if (!el) return;
@@ -423,7 +463,7 @@ async function getJSON(url, ms) {
   const opts = { cache: 'no-store' }; if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(ms);
   const r = await fetch(url, opts); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
 }
-function renderAll() { renderHeader(); renderSnapshot(); renderSummary(); renderOutlook(); renderBoard(); renderFaa(); if (GL_READY) updateGL(); else { drawMap(); mapFoot(); } renderSources(); renderTrend(); }
+function renderAll() { renderHeader(); renderSnapshot(); renderPlain(); renderSummary(); renderOutlook(); renderBoard(); renderFaa(); if (GL_READY) updateGL(); else { drawMap(); mapFoot(); } renderSources(); renderTrend(); }
 async function refreshLive() {
   const first = !SNAP;
   try { const s = await getJSON('/api/live', 20000); if (!s || !s.feeds) throw new Error('unexpected response'); SNAP = s; SNAP_ERR = null; }
@@ -513,7 +553,10 @@ function initSearch() {
   };
   const go = q => {
     const a = find(q), m = $('apMsg');
-    if (!a) { m.textContent = q.trim() ? `GAPS doesn't cover "${q.trim()}" yet. It covers: ${list().map(x => x.iata).join(', ')}.` : ''; return; }
+    // other US airports: no weather or outlook, but the FAA lists every delayed one
+    const t = q.trim().toLowerCase(), c = !a && t && Object.keys(OTHER_US).find(k => k.toLowerCase() === t || (t.length > 3 && OTHER_US[k].toLowerCase().includes(t)));
+    if (c) { const d = fresh('faa') && feed('faa').data, h = d && heldUp(d).find(x => x.airport === c); m.textContent = `${placeCode(c)}: ${!d ? 'the live delay data is not coming through right now' : h ? h.text : 'the FAA reports no delays right now'}.`; return; }
+    if (!a) { m.textContent = q.trim() ? `GAPS doesn't cover "${q.trim()}" yet. Try the nearest big city, like Chicago or London.` : ''; return; }
     m.textContent = ''; openAirport(a.iata);
   };
   f.addEventListener('submit', e => { e.preventDefault(); go($('apQ').value); });
@@ -548,6 +591,7 @@ function openAirport(iata, focus = true) {
   OPEN_AP = iata;
   const pill = boardStatus(a, s);
   let html = `<div class="dr-h"><h2 id="drTitle">${esc(a.iata)}</h2><span class="ic">${esc(a.icao)}</span><span class="nm">${esc(a.name || '')}</span><span class="pill ${pill[0]}">${pill[1]}</span></div>`;
+  html += plainAirport(a, s);
   const prop = proposedNow().find(p => p.airport === iata);
   if (prop) html += `<div class="dr-sec dr-prop"><h3>Heads-up</h3><p><b>The FAA has proposed a ground delay program for ${esc(iata)}</b> (announced ${utc(prop.sent)}). ${PROP_NOTE}</p></div>`;
   html += `<div class="dr-sec"><h3>FAA status now</h3><p>${s.lines.length ? s.lines.map(esc).join('<br>') : a.region === 'US' ? (fresh('faa') ? 'No ground stops, delay programs or closures.' : 'No live FAA data.') : 'Outside the US: no FAA programs. Live delay data for this region is not available.'}</p></div>`;

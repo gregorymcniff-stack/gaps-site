@@ -360,3 +360,24 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
   .folded>:not(:has(.foldbtn)),.folded>.cardhead>:not(:has(.foldbtn)),.folded>.maphead>:not(:has(.foldbtn)){display:none!important}
   .folded .maphead{border-bottom:0}
 }
+
+/* plain answer at the top */
+.plain{padding:24px}
+.plain-why{margin:0 0 18px;font-size:16px;color:var(--text);max-width:75ch}
+.plain-why b{color:var(--navy)}
+.plain-ans{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:14px 0;padding:16px 18px;border-radius:var(--radius);border:1px solid;border-left-width:8px}
+.plain-ans b{font-size:40px;line-height:1.1}
+.plain-ans span{font-size:18px;color:var(--ink);flex:1 1 220px}
+.plain-ans.low{background:var(--green-bg);border-color:var(--green)}.plain-ans.low b{color:var(--green)}
+.plain-ans.moderate{background:var(--amber-bg);border-color:var(--amber)}.plain-ans.moderate b{color:var(--amber)}
+.plain-ans.high{background:var(--red-bg);border-color:var(--red)}.plain-ans.high b{color:var(--red)}
+.plain-ans.none{background:#f1f5f9;border-color:var(--faint)}.plain-ans.none b{font-size:24px;color:var(--text)}
+.plain-list{margin:0 0 14px;padding-left:20px;font-size:16px;line-height:1.6;color:var(--ink)}
+.plain-next{margin:0;font-size:17px;color:var(--ink)}
+.plain .ask-form label{font-size:17px}
+.plain .ask-try button{font-family:var(--sans);font-size:14px;padding:6px 12px}
+.plain .ask-msg{font-size:15px}
+.plain-foot{margin:10px 0 0;font-size:13px}
+.plain-more{margin:12px 0 0;font-size:18px;color:var(--navy)}
+.dr-plain p{font-size:16px;color:var(--ink);margin:0 0 6px}
+@media (max-width:640px){.plain{padding:18px 16px}}
