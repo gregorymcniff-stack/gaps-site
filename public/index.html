@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
+<link rel="stylesheet" href="styles.css?v=20">
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to content</a>
@@ -31,7 +31,7 @@
     </div>
     <div class="top-stats">
       <span class="livepill down" id="livePill"><span class="dot"></span><span id="liveText">CONNECTING</span></span>
-      <div class="top-stat"><div class="k">UTC</div><div class="v" id="clock">--:--</div><div class="local" id="localClock"></div></div>
+      <div class="top-stat"><div class="k">Your time</div><div class="v" id="clock">--:--</div><div class="local" id="utcClock"></div></div>
       <a class="fb-link" href="feedback.html">Feedback</a>
     </div>
   </div>
@@ -49,7 +49,7 @@
         <label for="apQ">Is my airport okay?</label>
         <div class="ask-row"><input id="apQ" list="apNames" placeholder="Type a city, like Chicago" aria-describedby="apMsg"><button type="submit">Check</button></div>
         <datalist id="apNames"></datalist>
-        <div class="ask-try"><span>Try:</span><button type="button" data-ap="JFK">New York JFK</button><button type="button" data-ap="ORD">Chicago</button><button type="button" data-ap="ATL">Atlanta</button><button type="button" data-ap="LAX">Los Angeles</button><button type="button" data-ap="DEN">Denver</button></div>
+        <div class="ask-try"><span>Try:</span><button type="button" data-city="New York">New York</button><button type="button" data-city="Chicago">Chicago</button><button type="button" data-city="Atlanta">Atlanta</button><button type="button" data-city="Los Angeles">Los Angeles</button><button type="button" data-city="Denver">Denver</button></div>
         <div class="ask-msg" id="apMsg" aria-live="polite"></div>
       </form>
     <p class="sub plain-foot"><span id="plainTime"></span>This does not track single flights. For yours, check with your airline.</p>
@@ -68,31 +68,22 @@
       <div class="seg" role="group" aria-label="Time range"><button type="button" data-hours="24" aria-pressed="true">24 hours</button><button type="button" data-hours="168" aria-pressed="false">7 days</button></div></div>
     <div class="seg wrapseg" role="group" aria-label="Measure"><button type="button" data-trend="score" aria-pressed="true">US disruption score</button><button type="button" data-trend="programs" aria-pressed="false">FAA programs</button><button type="button" data-trend="lowvis" aria-pressed="false">Low visibility</button><button type="button" data-trend="hazards" aria-pressed="false">Hazards</button><button type="button" data-trend="aircraft" aria-pressed="false">Aircraft</button></div>
     <div class="trendbox" id="trendBox"></div>
-    <p class="sub trendfoot"><span id="trendNote"></span> <span>Times in UTC. <a href="data.html">Download the readings</a></span></p>
+    <p class="sub trendfoot"><span id="trendNote"></span> <span>Times in your time zone. <a href="data.html">Download the readings</a></span></p>
   </section>
 
   <section class="card" id="outlookCard" aria-labelledby="outlookTitle">
     <h2 id="outlookTitle">How likely are new FAA delays in the next 3 hours?</h2>
-    <div class="two">
-      <div>
-        <p class="ask-sub">GAPS rates the chance of FAA ground stops and delays from 1 to 10, where <b>5 is an average hour</b>.</p>
-        <div class="score-head">
-          <div class="big"><span id="sfi">--</span><small>/10</small></div>
-          <div><span class="pill none" id="level">Loading</span><div class="trendtxt" id="trend"></div></div>
-        </div>
-        <div class="s10 s10-big" id="scaleMain" aria-hidden="true"></div>
-        <p class="lede" id="lede">Loading live data…</p>
-      </div>
-      <div data-fold>
-        <h3 class="mini">How the score is worked out</h3>
-        <div class="in3" id="inputs10"><span class="sub">Loading live data…</span></div>
-        <div class="i3tot" id="calc"></div>
-        <p class="sub" style="margin:10px 0 0"><a href="method.html#score">How it was built and tested →</a></p>
-      </div>
+    <p class="ask-sub">GAPS rates the chance of FAA ground stops and delays from 1 to 10, where <b>5 is an average hour</b>.</p>
+    <div class="score-head">
+      <div class="big"><span id="sfi">--</span><small>/10</small></div>
+      <div><span class="pill none" id="level">Loading</span><div class="trendtxt" id="trend"></div></div>
     </div>
+    <div class="s10 s10-big" id="scaleMain" aria-hidden="true"></div>
+    <p class="lede" id="lede">Loading live data…</p>
+    <p class="why3" id="why3"></p>
   </section>
 
-  <section class="card" id="boardCard" aria-labelledby="boardTitle">
+  <section class="card" id="boardCard" data-fold aria-labelledby="boardTitle">
     <div class="cardhead"><h2 id="boardTitle">Airport by airport</h2>
       <div class="seg" role="group" aria-label="Region"><button type="button" data-region="all" aria-pressed="true">All</button><button type="button" data-region="us" aria-pressed="false">US</button><button type="button" data-region="eu" aria-pressed="false">Europe</button><button type="button" data-region="apac" aria-pressed="false">Asia, Gulf, Pacific</button><button type="button" data-region="sa" aria-pressed="false">South America</button></div></div>
     <p class="sub boardnote">Most affected first. GAPS monitors 26 airports in full, and adds any other US airport when the FAA reports a delay there. Select a monitored airport for details. Outside the US, GAPS has live weather but no delay data, so status there is based on weather only.</p>
@@ -161,13 +152,7 @@
     <p class="sub" style="margin-top:12px">"No extra warning" means useful on its own but adds nothing once the score's inputs are known. Aircraft counts, hazard warnings and space weather are shown for context and are not part of the score. * Tested on the earlier 4-month data (autumn 2026). <a href="method.html">Full test results →</a></p>
   </details>
 
-  <section class="card" id="sources" data-fold aria-labelledby="srcTitle">
-    <h2 id="srcTitle">Where the data comes from</h2>
-    <p class="sub boardnote">Every feed is checked every 10 minutes. "Data time" is the time the provider puts on its own data. If a feed fails, GAPS shows its last age or a blank, never a stand-in number.</p>
-    <div class="tablewrap"><table class="tbl src-t"><thead><tr><th>Data</th><th>Provider</th><th>Data time</th><th>Received</th><th>State</th></tr></thead><tbody id="srcRows"></tbody></table></div>
-  </section>
-
-  <section class="card about" aria-labelledby="aboutTitle">
+  <section class="card about" data-fold aria-labelledby="aboutTitle">
     <div>
       <h2 id="aboutTitle">About GAPS</h2>
       <p>GAPS shows how the flight system is running, from live public data. <b>The US view is the fullest:</b> FAA programs, a tested 3-hour outlook and weather. <b>For the rest of the world</b> it covers weather, hazard warnings and aircraft, because no free public feed gives live delays there.</p>
@@ -181,7 +166,7 @@
         <li><a href="track.html">Live track record</a></li>
         <li><a href="model-card.html">Model card</a></li>
         <li><a href="data.html">Open data downloads</a></li>
-        <li><a href="sources.html">Data sources, credits and terms</a></li>
+        <li><a href="sources.html">Live data sources, credits and terms</a></li>
         <li><a href="feedback.html">Send feedback</a></li>
         <li><a href="https://github.com/gregorymcniff-stack/gaps-site">Source code</a></li>
       </ul>
@@ -205,6 +190,7 @@
   </div>
 </footer>
 
-<script src="app.js?v=18" defer></script>
+<script src="shared.js?v=20" defer></script>
+<script src="app.js?v=20" defer></script>
 </body>
 </html>

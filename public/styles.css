@@ -236,18 +236,6 @@ footer a{color:#e2e8f0}
 .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 @media (max-width:960px){.hero{grid-template-columns:1fr}}
 .top-stat{flex:none}.top-stat .local{white-space:nowrap}
-.in3{display:grid;gap:14px;margin-top:8px}
-.i3{border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px}
-.i3h{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:baseline;gap:12px;margin-bottom:8px}
-.i3n{font-weight:700;color:var(--ink);font-size:15px}
-.i3s{font-family:var(--mono);font-weight:700;font-size:26px;line-height:1}.i3s small{font-size:13px;color:var(--muted)}
-.i3w{font-size:13px;color:var(--muted);white-space:nowrap}
-.i3c{font-family:var(--mono);font-weight:700;font-size:16px;color:var(--ink);min-width:52px;text-align:right}
-.i3m{font-size:13px;color:var(--text);margin-top:8px}
-.i3 .src{display:block;font-size:11px;color:var(--faint);margin-top:2px}
-.i3tot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin-top:12px;padding:10px 14px;background:#f1f5f9;border-radius:10px;font-family:var(--mono);font-size:14px;color:var(--ink)}
-.i3tot b{font-size:22px}
-@media (max-width:640px){.i3h{grid-template-columns:minmax(0,1fr) auto;row-gap:2px}.i3w{grid-column:1}.i3c{grid-column:2}}
 .pr{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.5fr) 42px 118px;gap:10px;align-items:center;padding:5px 0;font-size:13px}
 .pr .pn{color:var(--ink)}
 .pr .pb{position:relative;height:12px;background:#f1f5f9;border-radius:3px}
@@ -316,9 +304,6 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
 .trendfoot{margin:8px 0 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 20px}
 
 /* US outlook */
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px 36px;margin-top:6px}
-@media (max-width:960px){.two{grid-template-columns:minmax(0,1fr)}}
-#outlookCard .ask-q{font-size:22px}
 #outlookCard .lede{font-size:15px;font-weight:400;margin:10px 0 0}
 .score-head{align-items:center}
 .mini{margin:2px 0 8px;font-size:13px;letter-spacing:0;text-transform:none;color:var(--ink)}
@@ -346,7 +331,7 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
 .abb{height:12px;background:#f1f5f9;border-radius:4px;overflow:hidden}
 .abb i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}
 .hero>.card{min-width:0}
-@media (max-width:640px){.src-t th:nth-child(2),.src-t td:nth-child(2){display:none}.pill{white-space:nowrap}}
+@media (max-width:640px){.pill{white-space:nowrap}}
 .i3tot:empty{display:none}
 
 /* phone: long sections fold to their headings (layoutForScreen in app.js) */
@@ -358,6 +343,7 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
 @media (max-width:640px){
   .cardhead:has(.foldbtn) h2,.maphead:has(.foldbtn) h2{flex:1 0 100%}
   .folded>:not(:has(.foldbtn)),.folded>.cardhead>:not(:has(.foldbtn)),.folded>.maphead>:not(:has(.foldbtn)){display:none!important}
+  .about.folded>div>:not(:has(.foldbtn)){display:none!important}
   .folded .maphead{border-bottom:0}
 }
 
@@ -372,6 +358,12 @@ button.kpi{cursor:pointer}button.kpi:hover{border-color:var(--navy);background:v
 .plain-ans.moderate{background:var(--amber-bg);border-color:var(--amber)}.plain-ans.moderate b{color:var(--amber)}
 .plain-ans.high{background:var(--red-bg);border-color:var(--red)}.plain-ans.high b{color:var(--red)}
 .plain-ans.none{background:#f1f5f9;border-color:var(--faint)}.plain-ans.none b{font-size:24px;color:var(--text)}
+.plain-limit{margin:0 0 12px;font-size:15px;color:var(--text)}
+.why3{margin:8px 0 0;font-size:14px;color:var(--text)}
+#outlookCard .s10-big,#outlookCard .lede,#outlookCard .why3{max-width:760px}
+.ask-msg .city{color:var(--ink);margin:0;padding-left:20px;line-height:1.7}
+.ask-msg .city button{all:unset;cursor:pointer;color:var(--blue);font-weight:600;text-decoration:underline}
+.ask-msg .city button:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;border-radius:4px}
 .plain-list{margin:0 0 14px;padding-left:20px;font-size:16px;line-height:1.6;color:var(--ink)}
 .plain-next{margin:0;font-size:17px;color:var(--ink)}
 .plain .ask-form label{font-size:17px}

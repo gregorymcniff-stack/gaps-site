@@ -3,25 +3,13 @@
 // calls the data feeds itself and never fills gaps with made-up values.
 'use strict';
 
-const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-const pct = p => Number.isFinite(p) ? Math.round(p * 100) + '%' : '--';
-const utc = t => { const d = new Date(t); return isNaN(d) ? '--' : String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ' UTC'; };
+const hourOf = t => new Date(t).toLocaleTimeString([], { hour: 'numeric' });
 const fmtMin = m => !Number.isFinite(m) ? '?' : m >= 60 ? Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') : m + 'm';
 
-let SNAP = null, SNAP_ERR = null, HIST = [], TRACK = null, LAND = null, HUBS = [], LIVE = null;
+let HIST = [], TRACK = null, LAND = null, HUBS = [], LIVE = null;
 let OPEN_AP = null, LAST_FOCUS = null; // airport detail panel
 const PHONE = window.matchMedia('(max-width:640px)');
 let GL = null, GL_READY = false;      // zoomable map (MapLibre)
-
-// ---------------------------------------------------------------- freshness
-const MAX_AGE = { taf: 120, hubTraffic: 30, faaAdvisories: 30, usHubWx: 90, faa: 25, opensky: 25, adsblol: 25, adsbfi: 25, metar: 90, sigmet: 60, openmeteo: 90, kp: 240, emergencies: 30 };
-const feed = k => (SNAP && SNAP.feeds && SNAP.feeds[k]) || null;
-const ageMin = k => { const f = feed(k); return f && f.data && f.fetchedAt ? (Date.now() - Date.parse(f.fetchedAt)) / 60000 : Infinity; };
-const fresh = k => ageMin(k) <= (MAX_AGE[k] || 30);
-const trafficKey = () => fresh('opensky') ? 'opensky' : fresh('adsblol') ? 'adsblol' : fresh('adsbfi') ? 'adsbfi' : null;
-const asOf = k => { const f = feed(k); if (!f || !f.data) return 'no data'; return (fresh(k) ? 'as of ' : 'out of date · last ') + utc(f.fetchedAt); };
 
 // ---------------------------------------------------------------- header and status line
 function renderHeader() {
@@ -30,40 +18,31 @@ function renderHeader() {
   const pill = $('livePill');
   pill.className = 'livepill' + (idx && core === 3 ? '' : idx || core ? ' partial' : ' down');
   $('liveText').textContent = !SNAP ? (SNAP_ERR ? 'DATA SERVER UNREACHABLE' : 'CONNECTING') : idx && core === 3 ? 'LIVE DATA' : idx || core ? 'PARTIAL DATA' : 'NO LIVE DATA';
-  // one plain sentence instead of a row of feed names; the full table is at the bottom of the page
+  // one plain sentence instead of a row of feed names; the full table is on the Sources page
   const down = SOURCES.filter(x => !sourceState(x).ok);
   $('feeds').innerHTML = !SNAP ? `<span class="feed off"><i></i>${SNAP_ERR ? 'Cannot reach the GAPS data server. Retrying every 2 minutes.' : 'Connecting to the GAPS data server…'}</span>` :
     `<span class="feed ${down.length ? 'stale' : 'ok'}"><i></i>${down.length ? `${SOURCES.length - down.length} of ${SOURCES.length} data feeds current. Not current: ${down.map(x => esc(x.name)).join(', ')}` : `All ${SOURCES.length} data feeds current`}</span>
-     <span>Checked every 10 minutes</span><a href="#sources">Sources and times</a>
-     <span class="updated">Last update ${utc(SNAP.generatedAt)} (${localTime(SNAP.generatedAt)} your time)${SNAP_ERR ? ' · cannot reach the data server' : ''}</span>`;
+     <span>Checked every 10 minutes</span><a href="/sources#live">Sources and times</a>
+     <span class="updated">Last update ${both(SNAP.generatedAt)}${SNAP_ERR ? ' · cannot reach the data server' : ''}</span>`;
 }
-const localTime = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' });
 function tick() {
   const d = new Date();
-  $('clock').textContent = String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ':' + String(d.getUTCSeconds()).padStart(2, '0');
-  $('localClock').textContent = 'Your time ' + localTime(d);
+  $('clock').textContent = at(d);
+  $('utcClock').textContent = isUTC(d) ? '' : utc(d);
 }
 
 // ---------------------------------------------------------------- outlook
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-// ---- 1-10 helpers (5 = average)
-const WORDS10 = [[2, 'Very low', 'low'], [4, 'Below average', 'low'], [5, 'Average', 'none'], [7, 'Above average', 'elevated'], [10, 'Well above average', 'high']];
-const word10 = s => { const w = WORDS10.find(x => s <= x[0]); return [w[1], w[2]]; };
-const COL10 = s => s <= 2 ? '#15803d' : s <= 4 ? '#65a30d' : s === 5 ? '#64748b' : s <= 7 ? '#c2410c' : '#b91c1c';
-const strip10 = s => Array.from({ length: 10 }, (_, i) => `<span class="${i < s ? 'on' : ''}${i === 4 ? ' avg' : ''}" style="--c:${COL10(s)}"></span>`).join('');
 function meaningOf(s) { const M = TRACK && TRACK.score1to10 && TRACK.score1to10.meaning; return M ? M.find(x => x.score === s) || null : null; }
 const pctWords = r => r == null ? 'n/a' : `${Math.round(r * 100)}% of the time`;
-function outlookNow() { const O = SNAP && SNAP.scores && SNAP.scores.outlook; return O && fresh('usHubWx') && fresh('faaAdvisories') ? O : null; }
-
 function renderOutlook() {
   const O = outlookNow(), S = O && SNAP.scores.scale;
   if (!S) {
     $('sfi').textContent = '--'; $('level').className = 'pill none'; $('level').textContent = SNAP || SNAP_ERR ? 'Unavailable' : 'Loading';
     $('lede').textContent = SNAP ? 'The score is unavailable right now: it needs live FAA advisories and the US hub forecast. The other panels still show live data.' : (SNAP_ERR ? 'Cannot reach the GAPS data server. Retrying every 2 minutes.' : 'Loading live data…');
-    ['scaleMain', 'inputs10', 'calc', 'trend'].forEach(id => { if ($(id)) $(id).innerHTML = ''; });
+    ['scaleMain', 'why3', 'trend'].forEach(id => { if ($(id)) $(id).innerHTML = ''; });
     return;
   }
-  const sc = S.score, W = S.weights, I = S.inputs, L = word10(sc);
+  const sc = S.score, I = S.inputs, L = word10(sc);
   $('sfi').textContent = sc;
   $('level').className = 'pill ' + L[1]; $('level').textContent = L[0];
   $('scaleMain').innerHTML = strip10(sc);
@@ -71,50 +50,10 @@ function renderOutlook() {
   const F = O.features, rp = F.recentPrograms || [];
   $('lede').textContent = (m ? `In two years of testing, a score of ${sc} was followed by a rough stretch ${pctWords(m.roughRate)}${sc === 5 || !mAvg ? '' : `, against ${pctWords(mAvg.roughRate)} for an average score of 5`}.` : `${L[0]}.`) +
     (F.persist ? ` ${F.persist} new FAA program${F.persist > 1 ? 's' : ''} in the last ~3 hours (${[...new Set(rp.map(x => x.airport))].slice(0, 4).join(', ')}).` : '');
-  const d = new Date(), hh = String(d.getUTCHours()).padStart(2, '0');
-  const rows = [['Time of day and season', I.tod.score, W.tod], ['Recent FAA programs', I.persist.score, W.persist], ['Weather at US hubs', I.weather.score, W.usHubStressNext3]];
-  const n2 = x => String(Math.round(x * 100) / 100);
-  const src = [['Clock and calendar, rated with 2 years of FAA records', []], ['FAA advisories', ['faaAdvisories']], ['Open-Meteo forecast', ['usHubWx']]];
-  const why = [`${hh}:00 UTC on a ${d.getUTCDay() % 6 === 0 ? 'weekend' : 'weekday'} in ${MONTHS[d.getUTCMonth()]}, ${I.tod.score >= 6 ? 'usually a busy time' : I.tod.score <= 4 ? 'usually a quiet time' : 'an ordinary time'} for FAA programs`,
-    `${F.persist} new ground stop${F.persist === 1 ? '' : 's'} or delay program${F.persist === 1 ? '' : 's'} in the last 3 hours (a typical hour has ${I.medians.persist})`,
-    `forecast storms, fog, low cloud and gusts at 15 hubs: ${F.usHubStressNext3.toFixed(1)} points (typical ${I.medians.weather})${Number.isFinite(F.capeNext6) ? `, plus storm energy (how ready the air is to build thunderstorms) over the next 6 h: ${F.capeNext6.toFixed(1)} (typical ${Number.isFinite(I.medians.capeNext6) ? I.medians.capeNext6.toFixed(1) : '–'})` : ''}`];
-  const parts = rows.map(([n, s1, w], i) => ({ n, s1, w, c: s1 * w, why: why[i], src: src[i] }));
-  $('inputs10').innerHTML = parts.map((x, i) => `<div class="i3">
-    <div class="i3h"><span class="i3n">${i + 1}. ${esc(x.n)}</span><span class="i3s" style="color:${COL10(x.s1)}">${x.s1}<small>/10</small></span><span class="i3w">× ${Math.round(x.w * 100)}% weight</span><span class="i3c">= ${n2(x.c)}</span></div>
-    <div class="s10" aria-hidden="true">${strip10(x.s1)}</div>
-    <div class="i3m">${esc(word10(x.s1)[0])}. Based on ${esc(x.why)}.</div>
-    ${x.src[1].length ? liveTag(x.src[1], x.src[0]) : `<span class="src">${esc(x.src[0])}</span>`}</div>`).join('');
-  const tot = parts.reduce((a, x) => a + x.c, 0);
-  $('calc').innerHTML = `<span>Add them up: ${parts.map(x => n2(x.c)).join(' + ')} = ${n2(tot)}</span><span>rounds to <b style="color:${COL10(sc)}">${sc}/10</b></span>`;
+  $('why3').innerHTML = `<b>What's behind it:</b> time of day and season ${I.tod.score}/10, recent FAA programs ${I.persist.score}/10, weather at US hubs ${I.weather.score}/10. <a href="/method#now">See the math →</a>`;
   const hist = HIST.filter(r => Number.isFinite(r.score10));
   const ago = hist.slice().reverse().find(r => Date.now() - Date.parse(r.t) >= 50 * 60000);
   $('trend').textContent = ago ? (sc > ago.score10 ? '↑ up from ' : sc < ago.score10 ? '↓ down from ' : '→ same as ') + ago.score10 + ' an hour ago' : '';
-}
-
-// ---------------------------------------------------------------- data sources: name, provider, age
-const SOURCES = [
-  { name: 'FAA status', by: 'FAA NAS Status', what: 'Ground stops, delay programs and closures in effect', key: 'faa' },
-  { name: 'FAA advisories', by: 'FAA Command Center (ATCSCC)', what: 'New programs; feeds the score', key: 'faaAdvisories' },
-  { name: 'Hub forecast', by: 'Open-Meteo', what: 'Weather at 15 US hubs, next 3 hours; feeds the score', key: 'usHubWx' },
-  { name: 'Airport weather', by: 'NOAA Aviation Weather Center', what: 'Reports (METAR) from 26 airports', key: 'metar' },
-  { name: 'Airport forecasts', by: 'NOAA Aviation Weather Center', what: 'Official 12-hour outlook (TAF)', key: 'taf' },
-  { name: 'Hazard warnings', by: 'NOAA Aviation Weather Center', what: 'Storm, turbulence, icing and ash areas (SIGMETs)', key: 'sigmet' },
-  { name: 'Aircraft', by: { adsblol: 'adsb.lol volunteer receivers', opensky: 'OpenSky Network', adsbfi: 'adsb.fi (backup, US only)' }, what: 'Aircraft tracked and map shading', key: 'traffic' },
-  { name: 'Space weather', by: 'NOAA Space Weather Prediction Center', what: 'Geomagnetic activity (Kp index)', key: 'kp' },
-];
-function sourceState(x) {
-  const k = x.key === 'traffic' ? (trafficKey() || 'adsblol') : x.key, f = feed(k), has = !!(f && f.data);
-  const backup = x.key === 'faaAdvisories' && has && f.source === 'nas-status-backup';
-  return { k, f, has, backup, ok: has && fresh(k) && !backup };
-}
-function renderSources() {
-  const el = $('srcRows'); if (!el) return;
-  const ago = t => { const m = Math.max(0, Math.round((Date.now() - Date.parse(t)) / 60000)); return m < 1 ? 'just now' : m < 120 ? m + ' min ago' : m < 2880 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; };
-  el.innerHTML = SOURCES.map(x => {
-    const s = sourceState(x), by = typeof x.by === 'string' ? x.by : x.by[s.k];
-    const [c, t] = !SNAP && !SNAP_ERR ? ['none', 'Loading'] : s.ok ? ['low', 'Current'] : s.backup ? ['moderate', 'Backup in use'] : s.has ? ['moderate', 'Out of date'] : ['none', 'No data'];
-    return `<tr><td><b>${esc(x.name)}</b><small>${esc(x.what)}</small></td><td>${esc(by)}</td><td class="mono">${s.has && s.f.sourceTime ? utc(s.f.sourceTime) : '<span class="sub">not given</span>'}</td><td class="mono">${s.has ? ago(s.f.fetchedAt) : '--'}</td><td><span class="pill ${c}">${t}</span></td></tr>`;
-  }).join('') + '<tr><td><b>Delays outside the US</b><small>Europe, Asia and other regions</small></td><td>None connected</td><td>--</td><td>--</td><td><span class="pill none">Not covered</span></td></tr>';
 }
 
 // ---------------------------------------------------------------- key metrics
@@ -185,7 +124,9 @@ function renderTrend() {
   pts.forEach(p => { d += (prev && p.t - prev < 35 * 60e3 ? 'L' : 'M') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1); prev = p.t; });
   const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="g"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v.toLocaleString()}${M.ref && M.ref === v ? ' avg' : ''}</text>`).join('');
   const gap = TREND_H === 24 ? (W < 520 ? 6 : 3) : 24, xt = [], hour = 3600e3;
-  for (let t = Math.ceil(t0 / (gap * hour)) * gap * hour; t < t1; t += gap * hour) if (X(t) > L + 14 && X(t) < W - R - 14) xt.push(`<text x="${X(t)}" y="${H - 6}" text-anchor="middle">${TREND_H === 24 ? utc(t).slice(0, 5) : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</text>`);
+  // ticks fall on round local hours, or on local midnight over 7 days
+  const off = new Date(t1).getTimezoneOffset() * 60e3;
+  for (let t = Math.ceil((t0 - off) / (gap * hour)) * gap * hour + off; t < t1; t += gap * hour) if (X(t) > L + 14 && X(t) < W - R - 14) xt.push(`<text x="${X(t)}" y="${H - 6}" text-anchor="middle">${TREND_H === 24 ? hourOf(t) : new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' })}</text>`);
   const ref = M.ref ? `<line x1="${L}" x2="${W - R}" y1="${Y(M.ref)}" y2="${Y(M.ref)}" class="ref"/>` : '';
   const last = pts[pts.length - 1];
   box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(M.name)}, last ${TREND_H === 24 ? '24 hours' : '7 days'}: lowest ${Math.min(...vals).toLocaleString()}, highest ${peak.toLocaleString()}, latest ${last.v.toLocaleString()}">${grid}${xt.join('')}${ref}<path d="${d}" class="ln"/><circle cx="${X(last.t)}" cy="${Y(last.v)}" r="4" class="pt"/><g class="hov" hidden><line y1="${T}" y2="${H - B}" class="cross"/><circle r="4" class="pt"/></g></svg><div class="tip"></div>`;
@@ -196,7 +137,7 @@ function trendHover(ev) {
   const x = ev.clientX - box.getBoundingClientRect().left, p = TREND_PTS.reduce((a, b) => Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a);
   g.removeAttribute('hidden'); g.querySelector('line').setAttribute('x1', p.x); g.querySelector('line').setAttribute('x2', p.x);
   g.querySelector('circle').setAttribute('cx', p.x); g.querySelector('circle').setAttribute('cy', p.y);
-  tip.innerHTML = `<b>${p.v.toLocaleString()}${METRICS[TREND].unit}</b><br>${new Date(p.t).toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${localTime(p.t)}<br>${utc(p.t)}`;
+  tip.innerHTML = `<b>${p.v.toLocaleString()}${METRICS[TREND].unit}</b><br>${new Date(p.t).toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${at(p.t)}${isUTC(p.t) ? '' : '<br>' + utc(p.t)}`;
   tip.style.display = 'block'; tip.style.left = clamp(p.x + 12, 0, box.clientWidth - tip.offsetWidth) + 'px'; tip.style.top = '8px';
 }
 function trendLeave() { const g = $('trendBox').querySelector('.hov'), t = $('trendBox').querySelector('.tip'); if (g) g.setAttribute('hidden', ''); if (t) t.style.display = 'none'; }
@@ -261,7 +202,7 @@ function renderBoard() {
   more.hidden = total <= first; more.textContent = BOARD_ALL ? `Show only the first ${first}` : `Show all ${total} airports`;
   el.innerHTML = (BOARD_ALL ? list : list.slice(0, first)).map(({ a, s, o, st }) => {
     const m = s.metar, w = worstAhead(a.iata), wx = m && wxWords(m.wx);
-    const ahead = !w ? '<span class="sub">No forecast</span>' : w.rank === 0 ? 'Good throughout' : `${w.maybe ? 'Possible ' : ''}${/TS/.test(w.wx || '') ? (w.maybe ? 'thunderstorms' : 'Thunderstorms') : w.maybe ? CAT_WORD[w.cat].toLowerCase() : CAT_WORD[w.cat]}<small>from ${Date.parse(w.t) <= Date.now() ? 'now' : utc(w.t)}</small>`;
+    const ahead = !w ? '<span class="sub">No forecast</span>' : w.rank === 0 ? 'Good throughout' : `${w.maybe ? 'Possible ' : ''}${/TS/.test(w.wx || '') ? (w.maybe ? 'thunderstorms' : 'Thunderstorms') : w.maybe ? CAT_WORD[w.cat].toLowerCase() : CAT_WORD[w.cat]}<small>from ${Date.parse(w.t) <= Date.now() ? 'now' : at(w.t)}</small>`;
     if (a.faaOnly) return `<tr><td><span class="apname"><b>${esc(a.iata)}</b><small>${esc(a.name)}</small></span></td>
       <td><span class="pill ${st[0]}">${st[1]}</span><small>${s.lines.map(esc).join('<br>')}</small></td>
       <td class="c-wx"><span class="sub">Not monitored</span></td><td class="c-fc"><span class="sub">Not monitored</span></td><td class="num"><span class="sub">--</span></td></tr>`;
@@ -289,10 +230,12 @@ function heldUp(f) {
 }
 // Compared with an average hour, because that is what the score measures.
 const chanceWords = s => s <= 4 ? 'less likely than usual' : s === 5 ? 'about as likely as usual' : s <= 7 ? 'somewhat more likely than usual' : 'much more likely than usual';
+// The answer rests on FAA data alone, so it must say what it cannot see.
+const PLAIN_LIMIT = '<p class="plain-limit"><b>This counts FAA delays only.</b> Trouble inside one airline, like a computer failure or mass cancellations, may not show here.</p>';
 function renderPlain() {
   const el = $('plainBox'); if (!el) return;
   const f = fresh('faa') && feed('faa').data, sc = outlookNow() && SNAP.scores.scale;
-  $('plainTime').textContent = SNAP ? `Updated ${localTime(SNAP.generatedAt)}. ` : '';
+  $('plainTime').textContent = SNAP ? `Updated ${at(SNAP.generatedAt)}. ` : '';
   if (!f && !SNAP && !SNAP_ERR) return;
   const next = `<p class="plain-next"><b>Next 3 hours:</b> ${sc ? `new trouble is ${chanceWords(sc.score)}.` : 'no forecast available right now.'}</p>`;
   if (!f) { el.innerHTML = `<div class="plain-ans none"><b>We can't tell right now</b><span>The live FAA airport data is not coming through.</span></div>${SNAP ? next : ''}`; return; }
@@ -303,7 +246,7 @@ function renderPlain() {
     flows ? ['moderate', 'Mostly', 'No airport is held up, but flights through some busy airspace are being slowed.'] :
     ['low', 'Yes', 'The FAA reports no airport delays.'];
   el.innerHTML = `<div class="plain-ans ${tone}"><b>${word}</b><span>${line}</span></div>` +
-    (list.length ? `<ul class="plain-list">${list.slice(0, 5).map(x => `<li><b>${esc(placeCode(x.airport))}:</b> ${esc(x.text)}.</li>`).join('')}${list.length > 5 ? `<li>And ${list.length - 5} more, listed below.</li>` : ''}</ul>` : '') + next;
+    (list.length ? `<ul class="plain-list">${list.slice(0, 5).map(x => `<li><b>${esc(placeCode(x.airport))}:</b> ${esc(x.text)}.</li>`).join('')}${list.length > 5 ? `<li>And ${list.length - 5} more, listed below.</li>` : ''}</ul>` : '') + PLAIN_LIMIT + next;
 }
 // Same plain wording at the top of one airport's panel.
 function plainAirport(a, s) {
@@ -335,7 +278,7 @@ const PROP_NOTE = 'In testing, 592 of 595 proposals went ahead, usually within 1
 function renderFaa() {
   const pe = $('faaProp');
   if (pe) { const P = proposedNow(); pe.hidden = !P.length;
-    pe.innerHTML = P.length ? `<h3>Heads-up · proposed, likely to start soon</h3><ul>${P.map(p => `<li><b>${esc(p.airport)}</b><span><span class="what">Ground delay program proposed at ${utc(p.sent)}</span></span></li>`).join('')}</ul><p class="why">${PROP_NOTE}</p>` : ''; }
+    pe.innerHTML = P.length ? `<h3>Heads-up · proposed, likely to start soon</h3><ul>${P.map(p => `<li><b>${esc(p.airport)}</b><span><span class="what">Ground delay program proposed at ${at(p.sent)}</span></span></li>`).join('')}</ul><p class="why">${PROP_NOTE}</p>` : ''; }
   const f = feed('faa'), d = f && f.data;
   const now = $('faaNow'), rec = $('faaRecent'), oth = $('faaOther');
   if (!d) { $('faaSummary').textContent = 'No live FAA status data.'; now.innerHTML = ''; oth.innerHTML = ''; }
@@ -355,7 +298,7 @@ function renderFaa() {
   const O = SNAP && SNAP.scores && SNAP.scores.outlook;
   const rp = O && fresh('faaAdvisories') ? (O.features.recentPrograms || []) : null;
   rec.innerHTML = rp == null ? '<li class="empty" style="display:block">No live advisory data.</li>' : rp.length ?
-    rp.slice(0, 6).map(p => `<li><b>${esc(p.airport)}</b><span class="what">${p.type === 'GS' ? 'Ground stop' : 'Ground delay program'} <span class="why">· ${utc(p.sent)}</span></span></li>`).join('') + (rp.length > 6 ? `<li class="empty" style="display:block">and ${rp.length - 6} more</li>` : '') :
+    rp.slice(0, 6).map(p => `<li><b>${esc(p.airport)}</b><span class="what">${p.type === 'GS' ? 'Ground stop' : 'Ground delay program'} <span class="why">· ${at(p.sent)}</span></span></li>`).join('') + (rp.length > 6 ? `<li class="empty" style="display:block">and ${rp.length - 6} more</li>` : '') :
     '<li class="empty" style="display:block">None.</li>';
   const backup = feed('faaAdvisories') && feed('faaAdvisories').source === 'nas-status-backup';
   $('faaSrc').textContent = 'Sources: FAA NAS Status (' + asOf('faa') + ') · ' + (backup ? 'BACKUP IN USE: the ATCSCC advisory database could not be read, so recent programs are taken from changes in FAA NAS Status (may miss very short ground stops)' : 'ATCSCC advisory database (' + asOf('faaAdvisories') + ')');
@@ -459,11 +402,7 @@ function showTip(ev) {
 }
 
 // ---------------------------------------------------------------- loading
-async function getJSON(url, ms) {
-  const opts = { cache: 'no-store' }; if (window.AbortSignal && AbortSignal.timeout) opts.signal = AbortSignal.timeout(ms);
-  const r = await fetch(url, opts); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
-}
-function renderAll() { renderHeader(); renderSnapshot(); renderPlain(); renderSummary(); renderOutlook(); renderBoard(); renderFaa(); if (GL_READY) updateGL(); else { drawMap(); mapFoot(); } renderSources(); renderTrend(); }
+function renderAll() { renderHeader(); renderSnapshot(); renderPlain(); renderSummary(); renderOutlook(); renderBoard(); renderFaa(); if (GL_READY) updateGL(); else { drawMap(); mapFoot(); } renderTrend(); }
 async function refreshLive() {
   const first = !SNAP;
   try { const s = await getJSON('/api/live', 20000); if (!s || !s.feeds) throw new Error('unexpected response'); SNAP = s; SNAP_ERR = null; }
@@ -505,11 +444,10 @@ function layoutForScreen() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.foldbtn'); if (b) { const sec = b.closest('[data-fold]'); openFold(sec, sec.classList.contains('folded')); }
-  if (e.target.closest('a[href="#sources"]')) openFold($('sources'));
 });
 PHONE.addEventListener('change', () => { layoutForScreen(); renderBoard(); });
 layoutForScreen();
-if (location.hash === '#sources') openFold($('sources'));
+if (location.hash === '#sources') location.replace('/sources#live'); // the table's old address
 
 tick(); setInterval(tick, 1000);
 renderAll();
@@ -519,7 +457,7 @@ getJSON('data/backtest-results.json', 15000).then(j => { TRACK = j; renderOutloo
 getJSON('/api/track-record', 15000).then(j => { LIVE = j; renderAccuracy(); }).catch(() => renderAccuracy(true));
 getJSON('data/land-110m.json', 15000).then(d => { LAND = prepLand(d); drawMap(); }).catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshLive(); });
-setInterval(() => { renderHeader(); renderSources(); }, 60000);
+setInterval(() => { renderHeader(); }, 60000);
 let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { drawMap(); renderTrend(); }, 120); });
 $('trendBox').addEventListener('pointermove', trendHover);
 $('trendBox').addEventListener('pointerdown', trendHover);
@@ -541,6 +479,13 @@ function hubPointsAt(h, j) { // same scoring as the server's US hub weather
   if (gust >= 40) x += 1.5; else if (gust >= 30) x += 0.7;
   return x;
 }
+// Cities with more than one airport: show them all rather than pick one.
+const CITY = { 'new york': ['JFK', 'LGA', 'EWR'], chicago: ['ORD', 'MDW'], washington: ['DCA', 'IAD', 'BWI'], houston: ['IAH', 'HOU'], dallas: ['DFW', 'DAL'] };
+const CITY_ALIAS = { nyc: 'new york', 'new york city': 'new york', 'washington dc': 'washington', 'washington, dc': 'washington', 'washington d.c.': 'washington' };
+function faaLine(code) {
+  const d = fresh('faa') && feed('faa').data, h = d && heldUp(d).find(x => x.airport === code);
+  return !d ? 'the live delay data is not coming through right now' : h ? h.text : 'the FAA reports no delays right now';
+}
 function initSearch() {
   const f = $('apSearch'); if (!f || f.dataset.ready) return;
   f.dataset.ready = '1';
@@ -552,15 +497,20 @@ function initSearch() {
     return L.find(a => a.iata === code && (q.length === 3 || q[3] === ' ')) || L.find(a => (a.name || '').toLowerCase().includes(q)) || L.find(a => (a.iata + ' ' + (a.name || '')).toLowerCase().includes(q)) || null;
   };
   const go = q => {
-    const a = find(q), m = $('apMsg');
+    const m = $('apMsg'), key = q.trim().toLowerCase(), city = CITY[CITY_ALIAS[key] || key];
+    if (city && list().length) {
+      m.innerHTML = `<ul class="city">${city.map(x => `<li>${list().some(y => y.iata === x) ? `<button type="button" data-ap="${x}">${esc(placeCode(x))}</button>` : `<b>${esc(placeCode(x))}</b>`}: ${esc(faaLine(x))}.</li>`).join('')}</ul>`;
+      return;
+    }
+    const a = find(q);
     // other US airports: no weather or outlook, but the FAA lists every delayed one
     const t = q.trim().toLowerCase(), c = !a && t && Object.keys(OTHER_US).find(k => k.toLowerCase() === t || (t.length > 3 && OTHER_US[k].toLowerCase().includes(t)));
-    if (c) { const d = fresh('faa') && feed('faa').data, h = d && heldUp(d).find(x => x.airport === c); m.textContent = `${placeCode(c)}: ${!d ? 'the live delay data is not coming through right now' : h ? h.text : 'the FAA reports no delays right now'}.`; return; }
+    if (c) { m.textContent = `${placeCode(c)}: ${faaLine(c)}.`; return; }
     if (!a) { m.textContent = q.trim() ? `GAPS doesn't cover "${q.trim()}" yet. Try the nearest big city, like Chicago or London.` : ''; return; }
     m.textContent = ''; openAirport(a.iata);
   };
   f.addEventListener('submit', e => { e.preventDefault(); go($('apQ').value); });
-  f.addEventListener('click', e => { const b = e.target.closest('[data-ap]'); if (b) { $('apQ').value = b.dataset.ap; go(b.dataset.ap); } });
+  f.addEventListener('click', e => { const b = e.target.closest('[data-city]'); if (b) { $('apQ').value = b.dataset.city; go(b.dataset.city); } });
   $('apQ').addEventListener('focus', fill);
   fill();
 }
@@ -568,21 +518,21 @@ function tafSection(iata) {
   const f = feed('taf'), t = f && f.data ? f.data.airports[iata] : null;
   if (!t) return '<div class="dr-sec"><h3>Next 12 hours · official forecast (TAF)</h3><p>No forecast available for this airport right now.</p></div>';
   const hrs = t.hours.filter(h => Date.parse(h.t) + 3600000 > Date.now()).slice(0, 12);
-  const cells = hrs.map(h => `<div class="cat-${h.cat || 'none'}" title="${utc(h.t)}: ${h.cat || 'no forecast'}${h.wx ? ' · ' + esc(h.wx) : ''}${h.windKt != null ? ' · wind ' + h.windKt + (h.gustKt ? 'G' + h.gustKt : '') + ' kt' : ''}"></div>`).join('');
+  const cells = hrs.map(h => `<div class="cat-${h.cat || 'none'}" title="${at(h.t)}: ${h.cat || 'no forecast'}${h.wx ? ' · ' + esc(h.wx) : ''}${h.windKt != null ? ' · wind ' + h.windKt + (h.gustKt ? 'G' + h.gustKt : '') + ' kt' : ''}"></div>`).join('');
   const alts = hrs.map(h => h.alt ? `<div class="alt cat-${h.alt.cat}" title="${esc(h.alt.kind)}: ${h.alt.cat}${h.alt.wx ? ' · ' + esc(h.alt.wx) : ''}"></div>` : '<div class="alt alt-none"></div>').join('');
-  const labels = hrs.map((h, i) => `<span>${i % 3 === 0 ? utc(h.t).slice(0, 2) + 'Z' : ''}</span>`).join('');
+  const labels = hrs.map((h, i) => `<span>${i % 3 === 0 ? hourOf(h.t) : ''}</span>`).join('');
   // plain-language list of changes
   const ch = []; let prev = null;
   hrs.forEach(h => {
     const desc = `${h.cat || 'no forecast'}${h.wx ? ', ' + h.wx : ''}${h.gustKt ? ', gusts ' + h.gustKt + ' kt' : ''}`;
-    if (!prev || desc !== prev) ch.push(`<li><b class="mono">${utc(h.t)}</b> ${esc(desc)}</li>`); prev = desc;
-    if (h.alt) { const a = `<li><b class="mono">${utc(h.t)}</b> ${h.alt.kind.startsWith('PROB') ? h.alt.kind.slice(4) + '% chance of' : 'at times'} ${esc(h.alt.cat)}${h.alt.wx ? ', ' + esc(h.alt.wx) : ''}</li>`; if (!ch.includes(a)) ch.push(a); }
+    if (!prev || desc !== prev) ch.push(`<li><b class="mono">${at(h.t)}</b> ${esc(desc)}</li>`); prev = desc;
+    if (h.alt) { const a = `<li><b class="mono">${at(h.t)}</b> ${h.alt.kind.startsWith('PROB') ? h.alt.kind.slice(4) + '% chance of' : 'at times'} ${esc(h.alt.cat)}${h.alt.wx ? ', ' + esc(h.alt.wx) : ''}</li>`; if (!ch.includes(a)) ch.push(a); }
   });
   return `<div class="dr-sec"><h3>Next 12 hours · official forecast (TAF)</h3>
     <div class="tl">${cells}</div><div class="tl">${alts}</div><div class="tl-lbl">${labels}</div>
     <div class="tl-legend"><span><i class="cat-VFR"></i>VFR</span><span><i class="cat-MVFR"></i>MVFR</span><span><i class="cat-IFR"></i>IFR</span><span><i class="cat-LIFR"></i>LIFR</span><span>thin bar: temporary or possible spell</span></div>
     <ul class="changes">${ch.slice(0, 8).join('')}</ul>
-    <div class="raw">${esc(t.raw)}</div><p class="sub">Issued ${utc(t.issued)} · NOAA Aviation Weather Center${fresh('taf') ? '' : ' · out of date'}</p></div>`;
+    <div class="raw">${esc(t.raw)}</div><p class="sub">Issued ${both(t.issued)} · NOAA Aviation Weather Center${fresh('taf') ? '' : ' · out of date'}</p></div>`;
 }
 function openAirport(iata, focus = true) {
   const a = ((SNAP && SNAP.airports) || []).find(x => x.iata === iata);
@@ -593,22 +543,22 @@ function openAirport(iata, focus = true) {
   let html = `<div class="dr-h"><h2 id="drTitle">${esc(a.iata)}</h2><span class="ic">${esc(a.icao)}</span><span class="nm">${esc(a.name || '')}</span><span class="pill ${pill[0]}">${pill[1]}</span></div>`;
   html += plainAirport(a, s);
   const prop = proposedNow().find(p => p.airport === iata);
-  if (prop) html += `<div class="dr-sec dr-prop"><h3>Heads-up</h3><p><b>The FAA has proposed a ground delay program for ${esc(iata)}</b> (announced ${utc(prop.sent)}). ${PROP_NOTE}</p></div>`;
+  if (prop) html += `<div class="dr-sec dr-prop"><h3>Heads-up</h3><p><b>The FAA has proposed a ground delay program for ${esc(iata)}</b> (announced ${at(prop.sent)}). ${PROP_NOTE}</p></div>`;
   html += `<div class="dr-sec"><h3>FAA status now</h3><p>${s.lines.length ? s.lines.map(esc).join('<br>') : a.region === 'US' ? (fresh('faa') ? 'No ground stops, delay programs or closures.' : 'No live FAA data.') : 'Outside the US: no FAA programs. Live delay data for this region is not available.'}</p></div>`;
   html += airportOutlookSection(iata);
-  html += `<div class="dr-sec"><h3>Weather now (METAR)</h3>${m ? `<dl class="kv"><dt>Conditions</dt><dd>${esc(CAT_TEXT[m.fltCat] || m.fltCat || '?')}</dd>${m.wx ? `<dt>Weather</dt><dd>${esc(m.wx)}</dd>` : ''}<dt>Wind</dt><dd>${m.windKt != null ? m.windKt + ' kt' + (m.gustKt ? ', gusts ' + m.gustKt + ' kt' : '') : '?'}</dd><dt>Visibility</dt><dd>${m.visSm != null ? m.visSm + '+ mi'.slice(m.visSm >= 10 ? 0 : 1) : '?'}</dd><dt>Observed</dt><dd>${utc(m.obsTime)}</dd></dl><div class="raw">${esc(m.raw)}</div>` : '<p>No live weather report.</p>'}</div>`;
+  html += `<div class="dr-sec"><h3>Weather now (METAR)</h3>${m ? `<dl class="kv"><dt>Conditions</dt><dd>${esc(CAT_TEXT[m.fltCat] || m.fltCat || '?')}</dd>${m.wx ? `<dt>Weather</dt><dd>${esc(m.wx)}</dd>` : ''}<dt>Wind</dt><dd>${m.windKt != null ? m.windKt + ' kt' + (m.gustKt ? ', gusts ' + m.gustKt + ' kt' : '') : '?'}</dd><dt>Visibility</dt><dd>${m.visSm != null ? m.visSm + '+ mi'.slice(m.visSm >= 10 ? 0 : 1) : '?'}</dd><dt>Observed</dt><dd>${both(m.obsTime)}</dd></dl><div class="raw">${esc(m.raw)}</div>` : '<p>No live weather report.</p>'}</div>`;
   html += tafSection(iata);
   const hw = fresh('usHubWx') && feed('usHubWx').data;
   if (hw && hw.hourly[iata]) {
     const h = hw.hourly[iata], start = Math.floor(Date.now() / 3600000) * 3600000;
     const rows = hw.times.map((t, j) => [t, j]).filter(([t]) => Date.parse(t + ':00Z') >= start).slice(0, 4)
-      .map(([t, j]) => `<tr><td class="mono">${utc(t + ':00Z')}</td><td>${WMO(h.weather_code[j] || 0)}</td><td>${Math.round(h.wind_gusts_10m[j] || 0)} mph</td><td>${h.visibility[j] != null ? (h.visibility[j] / 1609).toFixed(1) + ' mi' : '?'}</td><td class="mono">${hubPointsAt(h, j).toFixed(1)}</td></tr>`).join('');
+      .map(([t, j]) => `<tr><td class="mono">${at(t + ':00Z')}</td><td>${WMO(h.weather_code[j] || 0)}</td><td>${Math.round(h.wind_gusts_10m[j] || 0)} mph</td><td>${h.visibility[j] != null ? (h.visibility[j] / 1609).toFixed(1) + ' mi' : '?'}</td><td class="mono">${hubPointsAt(h, j).toFixed(1)}</td></tr>`).join('');
     html += `<div class="dr-sec"><h3>Score input · hub weather forecast (Open-Meteo)</h3><table class="hubhrs"><tr><th>Hour</th><th>Weather</th><th>Gusts</th><th>Visibility</th><th>Points</th></tr>${rows}</table><p class="sub">Points feed the weather input of the GAPS score.</p></div>`;
   }
   const adv = feed('faaAdvisories') && feed('faaAdvisories').data;
   if (a.region === 'US') {
     const day = adv ? adv.programs.filter(p => p.airport === iata && Date.now() - Date.parse(p.sent) <= 864e5) : null;
-    html += `<div class="dr-sec"><h3>FAA programs issued, last 24 hours</h3>${day == null ? '<p>No live advisory data.</p>' : day.length ? `<ul class="dr-list">${day.map(p => `<li><span>${p.type === 'GS' ? 'Ground stop' : 'Ground delay program'}</span><span class="mono">${utc(p.sent)}</span></li>`).join('')}</ul>` : '<p>None in the last 24 hours.</p>'}</div>`;
+    html += `<div class="dr-sec"><h3>FAA programs issued, last 24 hours</h3>${day == null ? '<p>No live advisory data.</p>' : day.length ? `<ul class="dr-list">${day.map(p => `<li><span>${p.type === 'GS' ? 'Ground stop' : 'Ground delay program'}</span><span class="mono">${at(p.sent)}</span></li>`).join('')}</ul>` : '<p>None in the last 24 hours.</p>'}</div>`;
   }
   const ht = fresh('hubTraffic') && feed('hubTraffic').data.hubs[iata];
   if (ht) html += `<div class="dr-sec"><h3>Aircraft nearby</h3><p>${ht.airborne} airborne and ${ht.total - ht.airborne} on the ground within ${feed('hubTraffic').data.radiusNm} nm (adsb.lol volunteer receivers) · ${asOf('hubTraffic')}</p></div>`;
@@ -727,7 +677,7 @@ function initGL() {
     GL.on('mouseleave', 'airports', () => { GL.getCanvas().style.cursor = ''; popup.remove(); });
     GL.on('click', 'airports', e => { popup.remove(); openAirport(e.features[0].properties.iata); });
     GL.on('click', 'sigmet-fill', e => { const p = e.features[0].properties, names = { TS: 'Thunderstorm', TURB: 'Turbulence', ICE: 'Icing', VA: 'Volcanic ash', MTW: 'Mountain wave' };
-      new maplibregl.Popup({ offset: 6 }).setLngLat(e.lngLat).setHTML(`<b>${esc(names[p.hazard] || p.hazard)} SIGMET</b><br>${esc(p.fir)}${p.base || p.top ? `<br>${p.base ? 'from ' + Number(p.base).toLocaleString() + ' ft ' : ''}${p.top ? 'to ' + Number(p.top).toLocaleString() + ' ft' : ''}` : ''}<br>Valid until ${utc(p.validTo)}`).addTo(GL); });
+      new maplibregl.Popup({ offset: 6 }).setLngLat(e.lngLat).setHTML(`<b>${esc(names[p.hazard] || p.hazard)} SIGMET</b><br>${esc(p.fir)}${p.base || p.top ? `<br>${p.base ? 'from ' + Number(p.base).toLocaleString() + ' ft ' : ''}${p.top ? 'to ' + Number(p.top).toLocaleString() + ' ft' : ''}` : ''}<br>Valid until ${at(p.validTo)}`).addTo(GL); });
   });
 }
 document.addEventListener('click', e => {
@@ -742,12 +692,6 @@ document.addEventListener('click', e => {
 })();
 
 // ---------------------------------------------------------------- test results: what predicts a rough 3 hours
-function liveTag(keys, provider) {
-  const ages = keys.map(k => { const kk = k === 'traffic' ? trafficKey() : k; const f = kk && feed(kk); return f && f.data && f.fetchedAt ? { k, age: (Date.now() - Date.parse(f.fetchedAt)) / 60000, live: fresh(kk) } : { k, age: null, live: false }; });
-  const allLive = ages.every(a => a.live), worst = Math.max(...ages.map(a => a.age ?? Infinity));
-  const state = allLive ? `<i class="ld on"></i>live · ${worst < 1 ? 'just now' : Math.round(worst) + ' min ago'}` : ages.some(a => a.age != null) ? '<i class="ld old"></i>out of date' : '<i class="ld off"></i>no data';
-  return `<span class="src">${esc(provider)} · ${state}</span>`;
-}
 function renderSnapshot() {
   const el = $('predRows'); if (!el || !TRACK || !TRACK.predictors) return;
   const P = TRACK.predictors, auc = k => P[k] && P[k].y3big && P[k].y3big.aucTest;
