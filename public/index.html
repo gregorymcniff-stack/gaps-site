@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAPS · Live Global Flight System Dashboard</title>
-<meta name="description" content="How the global flight system is performing right now: US disruption score, FAA programs, airport weather, hazard warnings and aircraft tracked, from live public data with the time and source of every number.">
+<title>Are US airports running smoothly? Live answer · GAPS</title>
+<meta name="description" content="See which US airports have FAA delays right now and whether more are likely in the next 3 hours. Live public data, with the source of every number.">
 <meta name="theme-color" content="#0b2a4a">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="canonical" href="https://dashboardrunway.live/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="GAPS · Live Global Flight System Dashboard">
-<meta property="og:description" content="US disruption score, FAA programs, airport weather, hazards and aircraft, from live public data.">
+<meta property="og:title" content="Are US airports running smoothly? Live answer · GAPS">
+<meta property="og:description" content="See which US airports have FAA delays right now, and whether more are likely in the next 3 hours.">
 <meta property="og:url" content="https://dashboardrunway.live/">
 <meta property="og:image" content="https://dashboardrunway.live/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=18">
+<link rel="stylesheet" href="styles.css?v=19">
 </head>
 <body>
 <a class="sr-only" href="#main">Skip to content</a>
@@ -27,7 +27,7 @@
   <div class="top-in">
     <div class="brand">
       <div class="mark" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M12 35 L52 18 L40 35 L52 46 L31 40 L23 54 L24 38 Z" fill="#fff"/><path d="M18 38 L32 33" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/></svg></div>
-      <div><h1>GAPS</h1><p>Global Airline Pressure System · live flight system dashboard</p></div>
+      <div><h1>GAPS</h1><p>Global Airline Pressure System · US airport delays, now and next</p></div>
     </div>
     <div class="top-stats">
       <span class="livepill down" id="livePill"><span class="dot"></span><span id="liveText">CONNECTING</span></span>
@@ -55,16 +55,16 @@
     <p class="sub plain-foot"><span id="plainTime"></span>This does not track single flights. For yours, check with your airline.</p>
   </section>
 
-  <h2 class="plain-more">The details, for anyone who wants more</h2>
+  <h2 class="plain-more">The details behind the answer</h2>
 
   <section class="card" id="sumCard" aria-labelledby="sumTitle">
-    <h2 class="ask-q" id="sumTitle">The global flight system right now</h2>
+    <h2 class="ask-q" id="sumTitle">The big picture right now</h2>
     <p class="sumline" id="sumLine" aria-live="polite">Loading live data…</p>
     <div class="kpis" id="kpis"></div>
   </section>
 
   <section class="card" id="trendCard" data-fold aria-labelledby="trendTitle">
-    <div class="cardhead"><h2 id="trendTitle">Trend</h2>
+    <div class="cardhead"><h2 id="trendTitle">Is it getting better or worse?</h2>
       <div class="seg" role="group" aria-label="Time range"><button type="button" data-hours="24" aria-pressed="true">24 hours</button><button type="button" data-hours="168" aria-pressed="false">7 days</button></div></div>
     <div class="seg wrapseg" role="group" aria-label="Measure"><button type="button" data-trend="score" aria-pressed="true">US disruption score</button><button type="button" data-trend="programs" aria-pressed="false">FAA programs</button><button type="button" data-trend="lowvis" aria-pressed="false">Low visibility</button><button type="button" data-trend="hazards" aria-pressed="false">Hazards</button><button type="button" data-trend="aircraft" aria-pressed="false">Aircraft</button></div>
     <div class="trendbox" id="trendBox"></div>
@@ -72,10 +72,9 @@
   </section>
 
   <section class="card" id="outlookCard" aria-labelledby="outlookTitle">
-    <h2>US outlook</h2>
+    <h2 id="outlookTitle">How likely are new FAA delays in the next 3 hours?</h2>
     <div class="two">
       <div>
-        <h3 class="ask-q" id="outlookTitle">Flying through a major US airport in the next 3 hours?</h3>
         <p class="ask-sub">GAPS rates the chance of FAA ground stops and delays from 1 to 10, where <b>5 is an average hour</b>.</p>
         <div class="score-head">
           <div class="big"><span id="sfi">--</span><small>/10</small></div>
@@ -94,7 +93,7 @@
   </section>
 
   <section class="card" id="boardCard" aria-labelledby="boardTitle">
-    <div class="cardhead"><h2 id="boardTitle">Airport board</h2>
+    <div class="cardhead"><h2 id="boardTitle">Airport by airport</h2>
       <div class="seg" role="group" aria-label="Region"><button type="button" data-region="all" aria-pressed="true">All</button><button type="button" data-region="us" aria-pressed="false">US</button><button type="button" data-region="eu" aria-pressed="false">Europe</button><button type="button" data-region="apac" aria-pressed="false">Asia, Gulf, Pacific</button><button type="button" data-region="sa" aria-pressed="false">South America</button></div></div>
     <p class="sub boardnote">Most affected first. GAPS monitors 26 airports in full, and adds any other US airport when the FAA reports a delay there. Select a monitored airport for details. Outside the US, GAPS has live weather but no delay data, so status there is based on weather only.</p>
     <div class="tablewrap"><table class="tbl board"><thead><tr><th>Airport</th><th>Status now</th><th class="c-wx">Cloud and visibility</th><th class="c-fc">Worst in next 12 h</th><th class="num">Outlook 3 h</th></tr></thead><tbody id="board"><tr><td colspan="5" class="empty">Loading live data…</td></tr></tbody></table></div>
@@ -104,7 +103,7 @@
 
   <section class="hero">
     <article class="card faa" data-fold aria-labelledby="faaTitle">
-      <h2 id="faaTitle">FAA programs</h2>
+      <h2 id="faaTitle">Where the FAA is slowing flights</h2>
       <div class="sub" id="faaSummary">Loading…</div>
       <div class="faa-prop" id="faaProp" hidden></div>
       <h3>In effect now</h3>
@@ -117,14 +116,14 @@
       <div class="src" id="faaSrc">Source: FAA NAS Status and ATCSCC advisories</div>
     </article>
     <article class="card" data-fold aria-labelledby="accTitle">
-      <h2 id="accTitle">Is the score any good? Live results</h2>
+      <h2 id="accTitle">Can you trust the score?</h2>
       <div id="accBox"><p class="empty">Loading the track record…</p></div>
     </article>
   </section>
 
   <section class="card mapcard" data-fold aria-labelledby="mapTitle">
     <div class="maphead">
-      <h2 id="mapTitle">World map</h2>
+      <h2 id="mapTitle">Planes, storms and airports on a map</h2>
       <div class="legend">
         <span><i style="background:rgba(29,78,216,.5)"></i>Aircraft</span>
         <span><i style="background:#ea580c"></i>Storms</span>
